@@ -18,6 +18,7 @@ from mrcs_control.messaging.mq_topology import MQTopology
 from mrcs_control.operations.async_messaging_node import AsyncSubscriberNode
 from mrcs_control.operations.control_router.control_router_node import ControlRouterNode
 from mrcs_control.operations.motive_power_unit.mpu_node_identity import MPUNodeSerial
+from mrcs_control.operations.motive_power_unit.mpu_status_filter import MPUStatusFilter
 from mrcs_core.data.json import JSONable
 from mrcs_core.equipment.equipment_enums import CRT, EquipmentType
 from mrcs_core.equipment.equipment_identity import EquipmentFilter, EquipmentIdentifier
@@ -81,7 +82,7 @@ class MPUNode(AsyncSubscriberNode):
         self.__inventory = inventory
         self.__on_message = on_message
 
-        self.__prev_status = None
+        self.__filter = MPUStatusFilter()
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -106,14 +107,14 @@ class MPUNode(AsyncSubscriberNode):
                 report = MPUConfigurationReport.construct_from_jdict(message.body)
                 status = PersistentMPUStatus.update_from_configuration_report(report)
 
-                self.__publish_update_message(status)
+                if self.filter.has_changed(status):
+                    self.__publish_update_message(status)
 
             elif body_type == MPUDecoderReport.type_name():
                 report = MPUDecoderReport.construct_from_jdict(message.body)
                 status = PersistentMPUStatus.update_from_decoder_report(report, self.__actual_speed(report))
 
-                if status != self.prev_status:
-                    self.__prev_status = status
+                if self.filter.has_changed(status):
                     self.__publish_update_message(status)
 
             else:
@@ -190,8 +191,8 @@ class MPUNode(AsyncSubscriberNode):
 
 
     @property
-    def prev_status(self):
-        return self.__prev_status
+    def filter(self):
+        return self.__filter
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -200,5 +201,5 @@ class MPUNode(AsyncSubscriberNode):
         on_message = self.on_message.__name__
         routing_keys = '[' + ', '.join(map(str, self.subscription_routing_keys())) + ']'
 
-        return (f'MPUNode:{{routing_keys:{routing_keys}, on_message:{on_message}, prev_status:{self.prev_status}, '
+        return (f'MPUNode:{{routing_keys:{routing_keys}, on_message:{on_message}, filter:{self.filter}, '
                 f'ops:{self.ops}, mq_client:{self.mq_client}}}')
