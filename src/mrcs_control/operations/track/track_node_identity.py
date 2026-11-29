@@ -22,6 +22,7 @@ class TrackNodeSerial(IntEnum, metaclass=MetaEnum):
     NODE = 1
     BLOCK_STATUS = 2
     TURNOUT_STATUS = 3
+    ALERT = 4
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -33,7 +34,7 @@ class TrackNodeSerial(IntEnum, metaclass=MetaEnum):
 # --------------------------------------------------------------------------------------------------------------------
 
 @unique
-class TrackNodeCommand(StrEnum, metaclass=MetaEnum):
+class TrackNodeCommand(StrEnum, metaclass=MetaEnum):  # TODO: use new command regime
     """
     An enumeration of all the track node serial numbers
     """

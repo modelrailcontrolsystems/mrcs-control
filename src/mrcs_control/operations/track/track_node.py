@@ -15,7 +15,6 @@ mrcs_control_subscriber -v -s TRK.*.2
 
 import time
 from collections.abc import Callable
-from typing import List
 
 from mrcs_control.db.db_client import DbClient
 from mrcs_control.dcc.z21.command.command import Command
@@ -23,14 +22,18 @@ from mrcs_control.equipment.block.persistent_block_status import PersistentBlock
 from mrcs_control.equipment.track.persistent_track import PersistentTrack
 from mrcs_control.equipment.turnout.persistent_turnout_status import PersistentTurnoutStatus
 from mrcs_control.messaging.mq_topology import MQTopology
+from mrcs_control.operations.alert.alert_node import AlertNode
 from mrcs_control.operations.async_messaging_node import AsyncSubscriberNode
 from mrcs_control.operations.control_router.control_router_node import ControlRouterNode
 from mrcs_control.operations.track.track_node_identity import TrackNodeCommand, TrackNodeSerial
 from mrcs_core.data.json import JSONable
+from mrcs_core.equipment.alert.alert import Alert
+from mrcs_core.equipment.alert.alert_enums import Impact, Severity, Subject
 from mrcs_core.equipment.block.block_report import BlockOccupancyReport, BlockVoltageReport
 from mrcs_core.equipment.block.block_status import BlockStatus
 from mrcs_core.equipment.equipment_enums import CRT, EquipmentType
 from mrcs_core.equipment.equipment_identity import EquipmentFilter, EquipmentIdentifier
+from mrcs_core.equipment.track.track_enums import TrackMode
 from mrcs_core.equipment.track.track_report import TrackReport
 from mrcs_core.equipment.turnout.turnout_report import TurnoutReport
 from mrcs_core.layout.block.block_abstract import BlockAbstract
@@ -60,6 +63,11 @@ class TrackNode(AsyncSubscriberNode):
 
 
     @classmethod
+    def alert_id(cls) -> EquipmentIdentifier:
+        return EquipmentIdentifier(EquipmentType.TRK, None, TrackNodeSerial.ALERT)
+
+
+    @classmethod
     def subscription_routing_keys(cls) -> list[SubscriptionRoutingKey]:
         subscriptions = [SubscriptionRoutingKey(EquipmentFilter.any(), cls.id())]
 
@@ -78,6 +86,11 @@ class TrackNode(AsyncSubscriberNode):
     @classmethod
     def broadcast_routing_key(cls):
         return PublicationRoutingKey(cls.broadcast_id(), EquipmentFilter.any())
+
+
+    @classmethod
+    def alert_routing_key(cls):
+        return PublicationRoutingKey(cls.broadcast_id(), AlertNode.id())
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -138,21 +151,16 @@ class TrackNode(AsyncSubscriberNode):
             if report.is_empty_tail:
                 return  # TODO: > 1 groups add to the occupancy, they don't replace it
 
-            period = time.time() - self.__message_received_timestamp
-            self.logger.error(f'*** time since last report:{period}')
-            self.__message_received_timestamp = time.time()
-
-            self.logger.error(f'*** report:{report}')
-            existing_status = PersistentBlockStatus.find_by_address(report.address)
-            self.logger.error(f'*** existing_status:{existing_status}')
-            self.logger.error('-')
-
             status = PersistentBlockStatus.update_from_block_occupancy_report(report)
             self.__publish_update_message(status)
 
         elif body_type == TrackReport.type_name():
             report = PersistentTrack.construct_from_jdict(message.body)
             report.save(Host)
+
+            if report.mode == TrackMode.SHORT_CIRCUIT:
+                alert = Alert.construct(Severity.HIGH, Impact.GLOBAL, Subject.TRACK, TrackMode.SHORT_CIRCUIT.name)
+                self.__publish_alert_message(alert)
 
         elif body_type == BlockVoltageReport.type_name():
             report = BlockVoltageReport.construct_from_jdict(message.body)
@@ -166,6 +174,7 @@ class TrackNode(AsyncSubscriberNode):
             self.logger.warning(f'upsupported message:{message}')
 
         if self.on_message:
+            # noinspection calling-non-callable
             self.on_message(message)
 
 
@@ -192,6 +201,13 @@ class TrackNode(AsyncSubscriberNode):
         self.async_loop.create_task(self.publish(message))
 
 
+    def __publish_alert_message(self, alert: Alert):
+        self.logger.debug('publish_alert_message')
+
+        message = Message(self.alert_routing_key(), alert)
+        self.async_loop.create_task(self.publish(message))
+
+
     # ----------------------------------------------------------------------------------------------------------------
 
     def populate(self, blocks: BlockAbstract, turnouts: TurnoutAbstract) -> None:
@@ -206,12 +222,12 @@ class TrackNode(AsyncSubscriberNode):
             PersistentTurnoutStatus.narrow(turnout).save()
 
 
-    def find_all_blocks(self) -> List[PersistentBlockStatus]:
+    def find_all_blocks(self) -> list[PersistentBlockStatus]:
         self.__setup()
         return PersistentBlockStatus.find_all()
 
 
-    def find_all_turnouts(self) -> List[PersistentTurnoutStatus]:
+    def find_all_turnouts(self) -> list[PersistentTurnoutStatus]:
         self.__setup()
         return PersistentTurnoutStatus.find_all()
 
