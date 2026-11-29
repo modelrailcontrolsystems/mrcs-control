@@ -18,7 +18,7 @@ class AlertServiceArgs(SubscriberControlArgs):
     def __init__(self, description):
         super().__init__(description)
 
-        self._parser.add_argument('-c', '--clear', action='store_true', help='clear the database')
+        self._parser.add_argument('-c', '--clean', action='store_true', help='discard all alerts')
 
         group = self._parser.add_mutually_exclusive_group(required=True)
         group.add_argument('-lu', '--list-unresolved', action='store_true', help='list unresolved alerts')
@@ -30,8 +30,8 @@ class AlertServiceArgs(SubscriberControlArgs):
     # ----------------------------------------------------------------------------------------------------------------
 
     @property
-    def clear(self):
-        return self._args.clear
+    def clean(self):
+        return self._args.clean
 
 
     @property
@@ -47,6 +47,6 @@ class AlertServiceArgs(SubscriberControlArgs):
     # ----------------------------------------------------------------------------------------------------------------
 
     def __str__(self, *args, **kwargs):  #
-        return (f'AlertServiceArgs:{{test:{self.test}, clear:{self.clear}, drain:{self.drain}, '
+        return (f'AlertServiceArgs:{{test:{self.test}, clean:{self.clean}, drain:{self.drain}, '
                 f'list_unresolved:{self.list_unresolved}, run:{self.run}, '
                 f'indent:{self.indent}, verbose:{self.verbose}}}')

@@ -75,8 +75,8 @@ if __name__ == '__main__':
             if purged_count is not None:
                 logger.info(f'drained message count: {purged_count}')
 
-        if args.clear:
-            node.clear()
+        if args.clean:
+            node.clean()
 
         if args.list_unresolved:
             alerts = node.list_unresolved()

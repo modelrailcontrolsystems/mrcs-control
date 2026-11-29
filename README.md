@@ -20,6 +20,7 @@ Before running services, optionally clear the messaging queues (in case of incor
 
 The following backend services should be running continuously:
 
+* `mrcs_control_alert_service --verbose --clean --drain --run &`
 * `mrcs_control_clock_service --verbose --subscribe &`
 * `mrcs_control_cron_service --verbose --clean --run-save &`
 * `mrcs_control_crontab_service --verbose --subscribe &`
