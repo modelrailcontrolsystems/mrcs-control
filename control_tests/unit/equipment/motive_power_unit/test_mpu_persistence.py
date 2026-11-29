@@ -108,7 +108,7 @@ class TestMPUPersistence(unittest.TestCase):
     def test_find(self):
         self.__setup_db()
         obj = PersistentMPUStatus.find('DB59')
-        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, speed_setting:None, '
+        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, throttle:None, '
                          'reported_speed:None, actual_speed:None, direction:UNKNOWN{2}}', str(obj))
 
 
@@ -179,7 +179,7 @@ class TestMPUPersistence(unittest.TestCase):
                                         12, True, False, True)
 
         obj1 = PersistentMPUStatus.update_from_configuration_report(report)
-        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:+-+, speed_setting:12, '
+        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:+-+, throttle:12, '
                          'reported_speed:None, actual_speed:None, direction:REVERSE{1}}', str(obj1))
 
         obj2 = PersistentMPUStatus.find('DB59')
@@ -219,7 +219,7 @@ class TestMPUPersistence(unittest.TestCase):
         report = MPUDecoderReport(5, 456, 789, 171, 90, 5)
 
         obj1 = PersistentMPUStatus.update_from_decoder_report(report, 45.9)
-        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, speed_setting:None, '
+        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, throttle:None, '
                          'reported_speed:90, actual_speed:45.9, direction:UNKNOWN{2}}', str(obj1))
 
         obj2 = PersistentMPUStatus.find('DB59')
@@ -233,7 +233,7 @@ class TestMPUPersistence(unittest.TestCase):
 
         obj2 = PersistentMPUStatus.update_from_decoder_report(report, 45.9)
         self.assertEqual(obj1.functions, obj2.functions)
-        self.assertEqual(obj1.speed_setting, obj2.speed_setting)
+        self.assertEqual(obj1.throttle, obj2.throttle)
         self.assertEqual(obj1.direction, obj2.direction)
 
 
@@ -272,14 +272,14 @@ class TestMPUPersistence(unittest.TestCase):
 
     def test_construct_from_db(self):
         obj = PersistentMPUStatus.construct_from_db(['CL60', 4, '+-+', 12, 7, 3.6, 'FORWARD'])
-        self.assertEqual('PersistentMPUStatus:{label:CL60, mpu_address:4, functions:+-+, speed_setting:12, '
+        self.assertEqual('PersistentMPUStatus:{label:CL60, mpu_address:4, functions:+-+, throttle:12, '
                          'reported_speed:7, actual_speed:3.6, direction:FORWARD{0}}', str(obj))
 
 
     def test_construct_from_db_nulls(self):
         obj = PersistentMPUStatus.construct_from_db(['CL60', 4, '', None, None, None, 'UNKNOWN'])
         self.assertEqual([], obj.functions.funcs)
-        self.assertIsNone(obj.speed_setting)
+        self.assertIsNone(obj.throttle)
         self.assertIsNone(obj.reported_speed)
 
 
