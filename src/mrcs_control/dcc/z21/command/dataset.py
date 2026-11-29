@@ -36,8 +36,8 @@ class Dataset(object):
 
         total_len, header_int = struct.unpack('<HH', chars[:4])
 
-        if len(chars) != total_len:
-            raise ValueError(f'Dataset length does not match header, specified:{total_len} got:{chars.hex(" ")}')
+        if len(chars) < total_len:
+            raise ValueError(f'Dataset incomplete - specified:{total_len} got:{chars.hex(" ")}.')
 
         header = Header.construct(header_int)
         data = chars[4:total_len]
