@@ -72,6 +72,7 @@ class SpeedTrialRunner(object):
 
     async def __on_mpu_message(self, mpu_status: MPUStatus) -> None:
         self.state.latest_reported_speed = mpu_status.reported_speed
+        # TODO: also record actual speed, for validation purposes
 
         if self.state.is_TRIAL_RUNNING():
             self.state.mark()
@@ -109,23 +110,23 @@ class SpeedTrialRunner(object):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def run(self, set_speed: int) -> None:
+    def run(self, throttle: int) -> None:
         route = self.__route()
         length = self.__trial_block_length()
 
         self.__journey_block_labels = route.block_labels()
 
-        go_message = self.__mpu_message(route.direction, set_speed)
+        go_message = self.__mpu_message(route.direction, throttle)
         stop_message = self.__mpu_message(route.direction, 0)
 
-        self.logger.info(f'running for speed {set_speed} heading {route.direction.name}')
+        self.logger.info(f'running for speed {throttle} heading {route.direction.name}')
         self.state.go_STARTING(route.direction)
 
         self.node.drain()
         self.node.run(initial_publication=go_message, final_publication=stop_message)
 
         if self.state.is_STOPPED():
-            run = SpeedRun.construct(self.mpu.scale, length, route.direction, set_speed, self.state.speed_log)
+            run = SpeedRun.construct(self.mpu.scale, length, route.direction, throttle, self.state.speed_log)
             self.speed_trial.add_run(run)
 
 

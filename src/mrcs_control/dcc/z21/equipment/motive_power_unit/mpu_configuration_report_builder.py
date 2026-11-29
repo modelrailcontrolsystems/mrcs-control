@@ -41,7 +41,7 @@ class MPUConfigurationReportBuilder(object):
         functions = [False] * 32
         is_busy = False
         stepping = ThrottleSteps.STEPS_128
-        speed_setting = 0
+        throttle = 0
         reverse = False
         double_traction = False
         smart_search = False
@@ -57,7 +57,7 @@ class MPUConfigurationReportBuilder(object):
 
             byte = 3
             reverse = not bool(data[byte] & 0x80)
-            speed_setting = data[byte] & 0x7F
+            throttle = data[byte] & 0x7F
 
             byte = 4
             double_traction = bool(data[byte] & 0x40)
@@ -76,7 +76,7 @@ class MPUConfigurationReportBuilder(object):
         except IndexError:
             pass
 
-        return MPUConfigurationReport(mpu_address, MPUFunctions(functions), is_busy, stepping, speed_setting, reverse,
+        return MPUConfigurationReport(mpu_address, MPUFunctions(functions), is_busy, stepping, throttle, reverse,
                                       double_traction, smart_search)
 
 
