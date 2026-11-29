@@ -132,7 +132,7 @@ class AlertNode(AsyncSubscriberNode):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def clear(self) -> None:
+    def clean(self) -> None:
         DbClient.set_client_db_mode(self.ops.db_mode)
         PersistentAlert.recreate_tables()
 

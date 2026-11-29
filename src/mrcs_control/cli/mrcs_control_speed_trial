@@ -26,14 +26,14 @@ WARNING: the ACCELERATION and DECELERATION CVs should be set to a minimal value 
 should be off, in case it alters the acceleration.
 
 SYNOPSIS
-mrcs_control_speed_trial [-h] [-i INDENT] [-v] [--version] [-t] [-d] (-sr MPU BLOCK SPEED |
--mr MPU BLOCK SLOWEST FASTEST | -s MPU BLOCK | -c MPU BLOCK | -z MPU BLOCK)
+mrcs_control_speed_trial [-h] [-i INDENT] [-v] [--version] [-t] [-d] (-rs MPU BLOCK SPEED |
+-rm MPU BLOCK SLOWEST FASTEST | -tv MPU BLOCK | -tc MPU BLOCK | -tn MPU BLOCK | -tz MPU BLOCK)
 
 EXAMPLES
-mrcs_control_speed_trial -v -sr DB59 BS04 20
-mrcs_control_speed_trial -z DB59 BS04
-mrcs_control_speed_trial -i4 -v -mr GW158 BS04 10 125
-mrcs_control_speed_trial -v -c GW158 BS04 > ~/MRCS/speeds/GW158_BS04_speeds.csv
+mrcs_control_speed_trial -v -rs DB59 BS04 20
+mrcs_control_speed_trial -tz DB59 BS04
+mrcs_control_speed_trial -i4 -v -rm GW158 BS04 10 125
+mrcs_control_speed_trial -v -tc GW158 BS04 > ~/MRCS/speeds/GW158_BS04_speeds.csv
 """
 
 from mrcs_control.cli.args.speed_trial_args import SpeedTrialArgs
