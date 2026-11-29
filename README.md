@@ -16,7 +16,7 @@ Requires MRCS repos:
 
 Before running services, optionally clear the messaging queues (in case of incorrect routings):
 
-* `mrcs_control_broker --verbose --queue --erase --test &`
+* `mrcs_control_broker --verbose --queue --erase &`
 
 The following backend services should be running continuously:
 
