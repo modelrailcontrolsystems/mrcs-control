@@ -71,8 +71,7 @@ class SpeedTrialRunner(object):
 
 
     async def __on_mpu_message(self, mpu_status: MPUStatus) -> None:
-        self.state.latest_reported_speed = mpu_status.reported_speed
-        # TODO: also record actual speed, for validation purposes
+        self.state.latest_mpu_status = mpu_status
 
         if self.state.is_TRIAL_RUNNING():
             self.state.mark()
@@ -119,7 +118,7 @@ class SpeedTrialRunner(object):
         go_message = self.__mpu_message(route.direction, throttle)
         stop_message = self.__mpu_message(route.direction, 0)
 
-        self.logger.info(f'running for speed {throttle} heading {route.direction.name}')
+        self.logger.info(f'running for throttle {throttle} heading {route.direction.name}')
         self.state.go_STARTING(route.direction)
 
         self.node.drain()

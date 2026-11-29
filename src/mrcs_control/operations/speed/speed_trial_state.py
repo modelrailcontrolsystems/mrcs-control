@@ -9,6 +9,7 @@ The augmented states of a single speed trial journey
 from enum import StrEnum, unique
 
 from mrcs_core.equipment.block.block_enums import BlockHeading
+from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
 from mrcs_core.operations.speed.speed_log import SpeedLog
 from mrcs_core.operations.state_machine import StateMachine
 
@@ -53,12 +54,12 @@ class SpeedTrialState(StateMachine[Node]):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, heading: BlockHeading = BlockHeading.UNASSIGNED, latest_reported_speed: int | None = None,
+    def __init__(self, heading: BlockHeading = BlockHeading.UNASSIGNED, latest_mpu_status: MPUStatus | None = None,
                  speed_log: SpeedLog | None = None):
         super().__init__(Node.STANDBY)
 
         self.__heading = heading
-        self.__latest_reported_speed = latest_reported_speed
+        self.__latest_mpu_status = latest_mpu_status
         self.__speed_log = speed_log
 
 
@@ -89,22 +90,20 @@ class SpeedTrialState(StateMachine[Node]):
     def go_STARTING(self, heading: BlockHeading) -> None:
         self._go(Node.STARTING)
         self.__heading = heading
-        self.__latest_reported_speed = None
+        self.__latest_mpu_status = None
         self.__speed_log = None
 
 
     def go_TRIAL_RUNNING(self) -> None:
-        latest_reported_speed = self.latest_reported_speed  # check there is a speed
-
+        self.__speed_log = SpeedLog.start(self.latest_mpu_status)
         self._go(Node.TRIAL_RUNNING)
-        self.__speed_log = SpeedLog.start(latest_reported_speed)
 
 
     def mark(self) -> None:
         if not self._is(Node.TRIAL_RUNNING):
             raise RuntimeError(f'Mark only permitted when TRIAL_RUNNING.')
 
-        self.speed_log.mark(self.latest_reported_speed)
+        self.speed_log.mark(self.latest_mpu_status)
 
 
     def go_TRIAL_ENDED(self) -> None:
@@ -113,7 +112,7 @@ class SpeedTrialState(StateMachine[Node]):
 
     def go_STOPPING(self) -> None:
         self._go(Node.STOPPING)
-        self.speed_log.mark(self.latest_reported_speed)
+        self.speed_log.mark(self.latest_mpu_status)
 
 
     def go_STOPPED(self) -> None:
@@ -128,17 +127,17 @@ class SpeedTrialState(StateMachine[Node]):
 
 
     @property
-    def latest_reported_speed(self) -> int:
-        speed = self.__latest_reported_speed
-        if speed is None:
-            raise RuntimeError('There is no latest reported speed.')
+    def latest_mpu_status(self) -> MPUStatus:
+        latest_mpu_status = self.__latest_mpu_status
+        if latest_mpu_status is None:
+            raise ValueError('There is no latest MPUStatus.')
 
-        return speed
+        return latest_mpu_status
 
 
-    @latest_reported_speed.setter
-    def latest_reported_speed(self, latest_reported_speed: int):
-        self.__latest_reported_speed = latest_reported_speed
+    @latest_mpu_status.setter
+    def latest_mpu_status(self, latest_mpu_status: MPUStatus):
+        self.__latest_mpu_status = latest_mpu_status
 
 
     @property
@@ -155,4 +154,4 @@ class SpeedTrialState(StateMachine[Node]):
     def __str__(self, *args, **kwargs):
         speed_logs = None if self.__speed_log is None else len(self.__speed_log)
         return (f'SpeedTrialState:{{node:{self.node}, heading:{self.heading.name}, '
-                f'latest_reported_speed:{self.__latest_reported_speed}, speed_logs:{speed_logs}}}')
+                f'latest_mpu_status:{self.__latest_mpu_status}, speed_logs:{speed_logs}}}')
