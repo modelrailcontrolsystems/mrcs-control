@@ -16,7 +16,7 @@ https://github.com/botmonster/z21aio/tree/main
 https://gitlab.com/z21-fpm/z21_python
 """
 
-from mrcs_core.equipment.block.block_enums import BlockOccupantFace
+from mrcs_core.equipment.block.block_enums import BlockOccupantFacing
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
 
 
@@ -33,6 +33,6 @@ class Z21BlockOccupant(object):
         mpu_address = data & 0x3fff
 
         # may raise ValueError
-        face = BlockOccupantFace((data >> 14) & 0x0003)
+        facing = BlockOccupantFacing((data >> 14) & 0x0003)
 
-        return BlockOccupant(mpu_address, face)
+        return BlockOccupant(mpu_address, facing)

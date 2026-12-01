@@ -37,7 +37,7 @@ mrcs_control_speed_trial -v -tc GW158 BS04 > ~/MRCS/speeds/GW158_BS04_speeds.csv
 """
 
 from mrcs_control.cli.args.speed_trial_args import SpeedTrialArgs
-from mrcs_control.operations.speed.speed_trial_runner import SpeedTrialRunner
+from mrcs_control.operations.speed_trial.speed_trial_runner import SpeedTrialRunner
 from mrcs_core.data.csv import CSV
 from mrcs_core.data.json import JSONify
 from mrcs_core.inventory.inventory_conf import InventoryConf

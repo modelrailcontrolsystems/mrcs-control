@@ -8,7 +8,7 @@ The augmented states of a single speed trial journey
 
 from enum import StrEnum, unique
 
-from mrcs_core.equipment.block.block_enums import BlockHeading
+from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
 from mrcs_core.operations.speed.speed_log import SpeedLog
 from mrcs_core.operations.state_machine import StateMachine
@@ -54,11 +54,11 @@ class SpeedTrialState(StateMachine[Node]):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, heading: BlockHeading = BlockHeading.UNASSIGNED, latest_mpu_status: MPUStatus | None = None,
+    def __init__(self, direction: MPUDirection = MPUDirection.UNKNOWN, latest_mpu_status: MPUStatus | None = None,
                  speed_log: SpeedLog | None = None):
         super().__init__(Node.STANDBY)
 
-        self.__heading = heading
+        self.__direction = direction
         self.__latest_mpu_status = latest_mpu_status
         self.__speed_log = speed_log
 
@@ -87,9 +87,9 @@ class SpeedTrialState(StateMachine[Node]):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def go_STARTING(self, heading: BlockHeading) -> None:
+    def go_STARTING(self, direction: MPUDirection) -> None:
         self._go(Node.STARTING)
-        self.__heading = heading
+        self.__direction = direction
         self.__latest_mpu_status = None
         self.__speed_log = None
 
@@ -122,8 +122,8 @@ class SpeedTrialState(StateMachine[Node]):
     # ----------------------------------------------------------------------------------------------------------------
 
     @property
-    def heading(self):
-        return self.__heading
+    def direction(self):
+        return self.__direction
 
 
     @property
@@ -153,5 +153,5 @@ class SpeedTrialState(StateMachine[Node]):
 
     def __str__(self, *args, **kwargs):
         speed_logs = None if self.__speed_log is None else len(self.__speed_log)
-        return (f'SpeedTrialState:{{node:{self.node}, heading:{self.heading.name}, '
+        return (f'SpeedTrialState:{{node:{self.node}, direction:{self.direction}, '
                 f'latest_mpu_status:{self.__latest_mpu_status}, speed_logs:{speed_logs}}}')

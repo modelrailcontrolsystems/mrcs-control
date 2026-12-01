@@ -10,9 +10,8 @@ import time
 
 from mrcs_control.dcc.z21.command.command import XCommand
 from mrcs_control.operations.route.route_planner import RoutePlanner
-from mrcs_control.operations.speed.speed_trial_node import SpeedTrialNode
-from mrcs_control.operations.speed.speed_trial_state import SpeedTrialState
-from mrcs_core.equipment.block.block_enums import BlockHeading
+from mrcs_control.operations.speed_trial.speed_trial_node import SpeedTrialNode
+from mrcs_control.operations.speed_trial.speed_trial_state import SpeedTrialState
 from mrcs_core.equipment.block.block_status import BlockStatus
 from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
@@ -82,7 +81,7 @@ class SpeedTrialRunner(object):
 
 
     async def __on_block_message(self, block_status: BlockStatus) -> None:
-        if not block_status.contains_mpu(self.mpu.address):
+        if not block_status.contains_occupant(self.mpu.address):
             return
 
         if self.state.is_STARTING():
@@ -94,45 +93,50 @@ class SpeedTrialRunner(object):
                 self.state.go_TRIAL_ENDED()
 
                 time.sleep(self.state.speed_log.elapsed_time * self.RUNOFF_AFTER_ENDED)
-                stop_message = self.__mpu_message(self.state.heading, 0)
+                stop_message = self.__mpu_message(self.state.direction, 0)
                 await self.node.publish_message(stop_message)
                 self.state.go_STOPPING()
 
 
-    def __mpu_message(self, heading: BlockHeading, speed: int) -> Message:
-        direction = MPUDirection.FORWARD if heading == BlockHeading.UP else MPUDirection.REVERSE
-        # TODO: fix direction using occupancy
+    def __mpu_message(self, direction: MPUDirection, speed: int) -> Message:
         drive_command = XCommand.lan_x_set_mpu_drive(self.mpu.address, direction, speed)
-
         return Message(self.node.control_routing_key(), drive_command)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
     def run(self, throttle: int) -> None:
-        route = self.__route()
+        try:
+            current_block_status = BlockStatus.containing_block(self.node.find_all_blocks(), self.mpu.address)
+        except KeyError:
+            raise SpeedTrialException(f'The MPU {self.mpu.label} cannot be found on the layout.')
+
+        route = self.__route(current_block_status)
+        occupant = current_block_status.occupant(self.mpu.address)
+        direction = occupant.direction(route.heading)
+
         length = self.__trial_block_length()
 
         self.__journey_block_labels = route.block_labels()
 
-        go_message = self.__mpu_message(route.direction, throttle)
-        stop_message = self.__mpu_message(route.direction, 0)
+        go_message = self.__mpu_message(direction, throttle)
+        stop_message = self.__mpu_message(direction, 0)
 
-        self.logger.info(f'running for throttle {throttle} heading {route.direction.name}')
-        self.state.go_STARTING(route.direction)
+        self.logger.info(f'running for throttle {throttle} heading {route.heading.name}')
+        self.state.go_STARTING(direction)
 
         self.node.drain()
         self.node.run(initial_publication=go_message, final_publication=stop_message)
 
         if self.state.is_STOPPED():
-            run = SpeedRun.construct(self.mpu.scale, length, route.direction, throttle, self.state.speed_log)
+            run = SpeedRun.construct(self.mpu.scale, length, route.heading, throttle, self.state.speed_log)
             self.speed_trial.add_run(run)
 
 
-    def __route(self, ) -> Route:
-        current_block = self.__current_block()
+    def __route(self, current_block_status: BlockStatus) -> Route:
+        current_layout_block = self.__current_layout_block(current_block_status)
 
-        start = SegmentLocation(current_block.label, current_block.segments[0].label)
+        start = SegmentLocation(current_layout_block.label, current_layout_block.segments[0].label)
         trial_block = SegmentLocation(self.trial_block.label, self.trial_block.segments[0].label)
 
         route = self.planner.shortest_route(start, trial_block)
@@ -142,12 +146,7 @@ class SpeedTrialRunner(object):
         return route
 
 
-    def __current_block(self) -> Block:
-        current_block_status = BlockStatus.containing_block(self.node.find_all_blocks(), self.mpu.address)
-
-        if current_block_status is None:
-            raise SpeedTrialException(f'The MPU {self.mpu.label} cannot be found on the layout.')
-
+    def __current_layout_block(self, current_block_status: BlockStatus) -> Block:
         if current_block_status.label == self.trial_block.label:
             raise SpeedTrialException(f'The MPU is currently in the trial block - move it out before starting the run.')
 

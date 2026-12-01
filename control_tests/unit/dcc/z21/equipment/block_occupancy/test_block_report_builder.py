@@ -39,13 +39,14 @@ class TestBlockReportBuilder(unittest.TestCase):
 
 
     def test_construct_block_occupancy_report_03_04(self):
+        self.maxDiff = None
         chars = bytes([0x0e, 0x00, 0xc4, 0x00, 0x89, 0xd4, 0x05, 0x00, 0x06, 0x11, 0x04, 0x80, 0x03, 0x80])
         obj1 = Dataset.construct_from_bytes(chars)
         obj2 = BlockReportBuilder.construct_from_dataset(obj1)
         self.assertEqual(BlockAddress(6, 7), obj2.address)
         self.assertEqual('BlockOccupancyReport:{block_id:BlockID:{address:BlockAddress:{detector:6, channel:7}, '
                          'reporter_id:0xd489}, occupant_group:1, occupants:[BlockOccupant:{mpu_address:3, '
-                         'face:FACE_FORWARD}, BlockOccupant:{mpu_address:4, face:FACE_FORWARD}]}', str(obj2))
+                         'facing:FACING_FORWARDS}, BlockOccupant:{mpu_address:4, facing:FACING_FORWARDS}]}', str(obj2))
 
 
 # --------------------------------------------------------------------------------------------------------------------
