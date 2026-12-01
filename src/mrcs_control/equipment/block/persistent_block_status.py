@@ -13,11 +13,11 @@ A structured representation of a BlockStatus
     "occupants": [
         {
             "addr": 4660,
-            "face": "FWD"
+            "facing": "FACING_FORWARDS"
         },
         {
             "addr": 17767,
-            "face": "REV"
+            "facing": "FACING_BACKWARDS"
         }
     ]
 }

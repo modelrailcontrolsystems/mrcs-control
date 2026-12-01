@@ -17,7 +17,7 @@ from mrcs_control.messaging.mq_topology import MQTopology
 from mrcs_control.operations.async_messaging_node import AsyncSubscriberNode
 from mrcs_control.operations.control_router.control_router_node import ControlRouterNode
 from mrcs_control.operations.motive_power_unit.mpu_node import MPUNode
-from mrcs_control.operations.speed.speed_trial_node_identity import SpeedTrialNodeSerial
+from mrcs_control.operations.speed_trial.speed_trial_node_identity import SpeedTrialNodeSerial
 from mrcs_control.operations.track.track_node import TrackNode
 from mrcs_core.data.json import JSONable, JSONify
 from mrcs_core.equipment.equipment_enums import EquipmentType

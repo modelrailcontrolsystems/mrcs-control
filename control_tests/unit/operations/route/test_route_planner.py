@@ -34,6 +34,7 @@ class TestLayoutProlog(unittest.TestCase):
 
 
     def test_segments(self):
+        self.maxDiff = None
         layout = self.__layout
         start = SegmentLocation('B01', 'S01')
         end = SegmentLocation('B04', 'S01')
@@ -42,7 +43,7 @@ class TestLayoutProlog(unittest.TestCase):
 
         route = planner.route(start, end)
         self.assertEqual(1, len(route))
-        self.assertEqual('Route:{direction:UP{1}, length:450, configuration:TurnoutConfiguration:'
+        self.assertEqual('Route:{heading:UP{1}, length:450, configuration:TurnoutConfiguration:'
                          '{positions:{S02:P1}}, segments:[SegmentLocation:{block_label:B01, segment_label:S01}, '
                          'SegmentLocation:{block_label:B02, segment_label:S01}, SegmentLocation:{block_label:B02, '
                          'segment_label:S02}, SegmentLocation:{block_label:B04, segment_label:S01}]}', str(route[0]))

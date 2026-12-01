@@ -7,7 +7,7 @@ A structured representation of a BlockOccupant
 
 {
     "addr": 17767,
-    "face": "REV"
+    "facing": "REV"
 }
 """
 
@@ -15,7 +15,7 @@ from typing import Self
 
 from mrcs_control.data.persistence import PersistentObject
 from mrcs_control.equipment.block.block_persistence import BlockPersistence
-from mrcs_core.equipment.block.block_enums import BlockOccupantFace
+from mrcs_core.equipment.block.block_enums import BlockOccupantFacing
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
 
 
@@ -34,20 +34,20 @@ class PersistentBlockOccupant(BlockOccupant, BlockPersistence, PersistentObject)
 
     @classmethod
     def narrow(cls, occupant: BlockOccupant) -> Self:
-        return cls(occupant.mpu_address, occupant.face)
+        return cls(occupant.mpu_address, occupant.facing)
 
 
     @classmethod
     def construct_from_db(cls, row, *child_rows) -> Self:
-        mpu_address, face = row
+        mpu_address, facing = row
 
-        return cls(int(mpu_address), BlockOccupantFace[face])
+        return cls(int(mpu_address), BlockOccupantFacing[facing])
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, address: int, face: BlockOccupantFace):
-        super().__init__(address, face)
+    def __init__(self, address: int, facing: BlockOccupantFacing):
+        super().__init__(address, facing)
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -59,7 +59,7 @@ class PersistentBlockOccupant(BlockOccupant, BlockPersistence, PersistentObject)
     # ----------------------------------------------------------------------------------------------------------------
 
     def as_db_insert(self):
-        return self.mpu_address, self.face.name
+        return self.mpu_address, self.facing.name
 
 
     def as_db_update(self):

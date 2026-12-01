@@ -11,8 +11,7 @@ https://www.jetbrains.com/help/pycharm/creating-tests.html
 
 import unittest
 
-from mrcs_control.operations.speed.speed_trial_state import Node, SpeedTrialState
-from mrcs_core.equipment.block.block_enums import BlockHeading
+from mrcs_control.operations.speed_trial.speed_trial_state import Node, SpeedTrialState
 from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.motive_power_unit.mpu_functions import MPUFunctions
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
@@ -31,7 +30,7 @@ class TestSpeedTrialState(unittest.TestCase):
     @classmethod
     def __running_state(cls, reported_speed: int) -> SpeedTrialState:
         state = SpeedTrialState()
-        state.go_STARTING(BlockHeading.UP)
+        state.go_STARTING(MPUDirection.FORWARD)
         state.latest_mpu_status = cls.__mpu_status(reported_speed)
         state.go_TRIAL_RUNNING()
 
@@ -53,12 +52,12 @@ class TestSpeedTrialState(unittest.TestCase):
     def test_construct(self):
         obj1 = SpeedTrialState()
         self.assertEqual(Node.STANDBY, obj1.node)
-        self.assertEqual(BlockHeading.UNASSIGNED, obj1.heading)
+        self.assertEqual(MPUDirection.UNKNOWN, obj1.direction)
 
 
     def test_construct_with_speed(self):
-        obj1 = SpeedTrialState(heading=BlockHeading.DOWN, latest_mpu_status=self.__mpu_status(12))
-        self.assertEqual(BlockHeading.DOWN, obj1.heading)
+        obj1 = SpeedTrialState(direction=MPUDirection.FORWARD, latest_mpu_status=self.__mpu_status(12))
+        self.assertEqual(MPUDirection.FORWARD, obj1.direction)
         self.assertEqual(12, obj1.latest_mpu_status.reported_speed)
 
 
@@ -98,15 +97,15 @@ class TestSpeedTrialState(unittest.TestCase):
 
     def test_go_STARTING(self):
         obj1 = SpeedTrialState()
-        obj1.go_STARTING(BlockHeading.DOWN)
+        obj1.go_STARTING(MPUDirection.FORWARD)
 
         self.assertTrue(obj1.is_STARTING())
-        self.assertEqual(BlockHeading.DOWN, obj1.heading)
+        self.assertEqual(MPUDirection.FORWARD, obj1.direction)
 
 
     def test_go_STARTING_resets_speed(self):
         obj1 = SpeedTrialState(latest_mpu_status=self.__mpu_status(12))
-        obj1.go_STARTING(BlockHeading.UP)
+        obj1.go_STARTING(MPUDirection.FORWARD)
 
         with self.assertRaises(ValueError):
             _ = obj1.latest_mpu_status
@@ -172,10 +171,10 @@ class TestSpeedTrialState(unittest.TestCase):
 
     def test_restart_after_stopped(self):
         obj1 = self.__stopped_state()
-        obj1.go_STARTING(BlockHeading.DOWN)
+        obj1.go_STARTING(MPUDirection.FORWARD)
 
         self.assertTrue(obj1.is_STARTING())
-        self.assertEqual(BlockHeading.DOWN, obj1.heading)
+        self.assertEqual(MPUDirection.FORWARD, obj1.direction)
 
         with self.assertRaises(RuntimeError):
             _ = obj1.speed_log
@@ -191,7 +190,7 @@ class TestSpeedTrialState(unittest.TestCase):
 
     def test_go_TRIAL_RUNNING_no_speed(self):
         obj1 = SpeedTrialState()
-        obj1.go_STARTING(BlockHeading.UP)
+        obj1.go_STARTING(MPUDirection.FORWARD)
 
         with self.assertRaises(ValueError):
             obj1.go_TRIAL_RUNNING()
@@ -212,23 +211,23 @@ class TestSpeedTrialState(unittest.TestCase):
         obj1 = self.__running_state(20)
 
         with self.assertRaises(StateMachineException):
-            obj1.go_STARTING(BlockHeading.DOWN)
+            obj1.go_STARTING(MPUDirection.FORWARD)
 
-        self.assertEqual(BlockHeading.UP, obj1.heading)
+        self.assertEqual(MPUDirection.FORWARD, obj1.direction)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
     def test_str(self):
-        obj1 = SpeedTrialState(heading=BlockHeading.UP, latest_mpu_status=self.__mpu_status(20))
-        self.assertEqual('SpeedTrialState:{node:STANDBY, heading:UP, latest_mpu_status:MPUStatus:{label:A, '
-                         'mpu_address:1, functions:, throttle:10, reported_speed:20, actual_speed:None, '
+        obj1 = SpeedTrialState(direction=MPUDirection.FORWARD, latest_mpu_status=self.__mpu_status(20))
+        self.assertEqual('SpeedTrialState:{node:STANDBY, direction:FORWARD{0}, latest_mpu_status:MPUStatus:'
+                         '{label:A, mpu_address:1, functions:, throttle:10, reported_speed:20, actual_speed:None, '
                          'direction:FORWARD{0}}, speed_logs:None}', str(obj1))
 
 
     def test_str_new(self):
         obj1 = SpeedTrialState()
-        self.assertEqual('SpeedTrialState:{node:STANDBY, heading:UNASSIGNED, latest_mpu_status:None, '
+        self.assertEqual('SpeedTrialState:{node:STANDBY, direction:UNKNOWN{2}, latest_mpu_status:None, '
                          'speed_logs:None}', str(obj1))
 
 
