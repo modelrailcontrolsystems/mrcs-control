@@ -46,7 +46,8 @@ class TestBlockReportBuilder(unittest.TestCase):
         self.assertEqual(BlockAddress(6, 7), obj2.address)
         self.assertEqual('BlockOccupancyReport:{block_id:BlockID:{address:BlockAddress:{detector:6, channel:7}, '
                          'reporter_id:0xd489}, occupant_group:1, occupants:[BlockOccupant:{mpu_address:3, '
-                         'facing:FACING_FORWARDS}, BlockOccupant:{mpu_address:4, facing:FACING_FORWARDS}]}', str(obj2))
+                         'orientation:FORWARDS}, BlockOccupant:{mpu_address:4, orientation:FORWARDS}]}',
+                         str(obj2))
 
 
 # --------------------------------------------------------------------------------------------------------------------
