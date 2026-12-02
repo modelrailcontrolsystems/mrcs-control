@@ -35,7 +35,7 @@ class SpeedTrialRunner(object):
     a service that runs MPU speed trials
     """
 
-    RUNOFF_AFTER_ENDED = 0.5  # proportion of the trial running time after ENDED and before STOPPING
+    RUN_OFF_AFTER_ENDED = 0.5  # proportion of the trial running time after ENDED and before STOPPING
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -51,7 +51,7 @@ class SpeedTrialRunner(object):
         self.__state = SpeedTrialState()
 
         self.__planner = RoutePlanner(layout.as_prolog_segments(), layout.as_prolog_links())
-        self.__planner.initialise()
+        self.planner.initialise()
 
         self.__node = SpeedTrialNode(ops, on_message=self.on_message)
         self.__logger = Logging.getLogger()
@@ -92,7 +92,7 @@ class SpeedTrialRunner(object):
             if block_status.label not in self.journey_block_labels:
                 self.state.go_TRIAL_ENDED()
 
-                time.sleep(self.state.speed_log.elapsed_time * self.RUNOFF_AFTER_ENDED)
+                time.sleep(self.state.speed_log.elapsed_time * self.RUN_OFF_AFTER_ENDED)
                 stop_message = self.__mpu_message(self.state.direction, 0)
                 await self.node.publish_message(stop_message)
                 self.state.go_STOPPING()
@@ -157,11 +157,11 @@ class SpeedTrialRunner(object):
         start = SegmentLocation(self.trial_block.label, self.trial_block.segments[0].label)
         end = SegmentLocation(self.trial_block.label, self.trial_block.segments[-1].label)
 
-        route = self.planner.shortest_route(start, end)
-        if route is None:
+        trial_route = self.planner.shortest_route(start, end)
+        if trial_route is None:
             raise SpeedTrialException(f'The length {start.dot_path} - {end.dot_path} is not available.')
 
-        return route.length
+        return trial_route.length
 
 
     # ----------------------------------------------------------------------------------------------------------------
