@@ -5,6 +5,7 @@ Created on 4 Jan 2026
 
 Abstract blocking messaging nodes
 """
+
 from abc import ABC, abstractmethod
 from typing import Generic, Self, TypeVar
 

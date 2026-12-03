@@ -16,6 +16,7 @@ A structured representation of a user
   "latest_login": null
 }
 """
+
 from typing import Self
 
 from mrcs_control.admin.user.user_persistence import UserPersistence
