@@ -16,11 +16,12 @@ from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.motive_power_unit.mpu_functions import MPUFunctions
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
 from mrcs_core.operations.state_machine import StateMachineException
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestSpeedTrialState(unittest.TestCase):
+class TestSpeedTrialState(MRCSTestCase):
 
     @staticmethod
     def __mpu_status(reported_speed: int):

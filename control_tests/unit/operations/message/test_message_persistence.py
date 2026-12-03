@@ -14,22 +14,12 @@ import unittest
 
 from mrcs_control.operations.recorder.persistent_message import PersistentMessage
 from mrcs_control.operations.recorder.persistent_message_record import PersistentMessageRecord
-from mrcs_control.test.test_helper import TestHelper
+from mrcs_control.test.db_test_case import DbTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestMessagePersistence(unittest.TestCase):
-
-    @classmethod
-    def setUpClass(cls):
-        TestHelper.dbSetup()
-
-
-    @classmethod
-    def tearDownClass(cls):
-        TestHelper.dbTeardown()
-
+class TestMessagePersistence(DbTestCase):
 
     def test_recreate(self):
         PersistentMessageRecord.recreate_tables()

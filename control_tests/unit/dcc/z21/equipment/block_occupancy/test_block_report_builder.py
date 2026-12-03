@@ -14,11 +14,12 @@ import unittest
 from mrcs_control.dcc.z21.command.dataset import Dataset
 from mrcs_control.dcc.z21.equipment.block.block_report_builder import BlockReportBuilder
 from mrcs_core.equipment.block.block_address import BlockAddress
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestBlockReportBuilder(unittest.TestCase):
+class TestBlockReportBuilder(MRCSTestCase):
 
     def test_construct_block_voltage_report_4_0(self):
         chars = bytes([0x0e, 0x00, 0xc4, 0x00, 0x78, 0xdb, 0x04, 0x00, 0x00, 0x01, 0x00, 0x11, 0x00, 0x00])
@@ -39,7 +40,6 @@ class TestBlockReportBuilder(unittest.TestCase):
 
 
     def test_construct_block_occupancy_report_03_04(self):
-        self.maxDiff = None
         chars = bytes([0x0e, 0x00, 0xc4, 0x00, 0x89, 0xd4, 0x05, 0x00, 0x06, 0x11, 0x04, 0x80, 0x03, 0x80])
         obj1 = Dataset.construct_from_bytes(chars)
         obj2 = BlockReportBuilder.construct_from_dataset(obj1)

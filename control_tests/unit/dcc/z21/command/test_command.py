@@ -16,11 +16,12 @@ from mrcs_control.dcc.z21.command.command import Command, XCommand
 from mrcs_control.dcc.z21.command.header import Header, XHeader
 from mrcs_core.data.json import JSONify
 from mrcs_core.equipment.track.track_enums import TrackMode
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestCommand(unittest.TestCase):
+class TestCommand(MRCSTestCase):
 
     def test_construct(self):
         obj1 = Command.construct(Header.LAN_SYSTEM_GET_DATA)

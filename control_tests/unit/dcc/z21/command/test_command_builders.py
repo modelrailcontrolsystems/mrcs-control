@@ -16,11 +16,12 @@ from mrcs_control.dcc.z21.command.station import Station
 from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.track.track_enums import TrackMode
 from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestCommandBuilders(unittest.TestCase):
+class TestCommandBuilders(MRCSTestCase):
 
     def test_lan_set_broadcast_flags(self):
         obj1 = Command.lan_set_broadcast_flags(Station.default_conf().subscription)

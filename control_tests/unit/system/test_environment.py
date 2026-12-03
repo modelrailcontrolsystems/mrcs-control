@@ -14,11 +14,12 @@ import unittest
 from mrcs_control.sys.environment import Environment
 from mrcs_core.operations.node_topology import NodeTopology
 from mrcs_core.sys.logging import Logging
+from mrcs_core.test_support.mrcs_test_case import MRCSAsyncTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestEnvironment(unittest.IsolatedAsyncioTestCase):
+class TestEnvironment(MRCSAsyncTestCase):
 
     def test_get(self):
         Logging.config('test', verbose=True)

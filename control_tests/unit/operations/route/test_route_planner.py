@@ -9,32 +9,27 @@ https://realpython.com/python-testing/
 https://www.jetbrains.com/help/pycharm/creating-tests.html
 """
 
-import json
 import unittest
 
-from pydantic import FilePath
 
 from mrcs_control.operations.route.route_planner import RoutePlanner
 from mrcs_core.layout.layout import Layout
 from mrcs_core.layout.segment.segment_location import SegmentLocation
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestLayoutProlog(unittest.TestCase):
-    __data_dir = FilePath(__file__).parent / 'data'
-
+class TestLayoutProlog(MRCSTestCase):
     __layout = None
 
 
     @classmethod
     def setUpClass(cls):
-        with open(cls.__data_dir / 'test_001_layout.json') as fp:
-            cls.__layout = Layout.construct_from_jdict(json.load(fp), name='test_001')
+        cls.__layout = cls.load_jsonable(Layout, 'test_001_layout.json', name='test_001')
 
 
     def test_segments(self):
-        self.maxDiff = None
         layout = self.__layout
         start = SegmentLocation('B01', 'S01')
         end = SegmentLocation('B04', 'S01')

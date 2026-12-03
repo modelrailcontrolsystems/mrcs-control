@@ -15,11 +15,12 @@ from mrcs_control.operations.recorder.persistent_message import PersistentMessag
 from mrcs_core.equipment.equipment_identity import EquipmentFilter, EquipmentIdentifier
 from mrcs_core.messaging.message import Message
 from mrcs_core.messaging.routing_key import PublicationRoutingKey
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestMessageWiden(unittest.TestCase):
+class TestMessageWiden(MRCSTestCase):
 
     def test_construct(self):
         source = EquipmentIdentifier.construct_from_jdict('BOS.01.02')

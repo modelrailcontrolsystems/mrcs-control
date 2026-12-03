@@ -21,11 +21,12 @@ from mrcs_core.equipment.motive_power_unit.mpu_configuration_report import MPUCo
 from mrcs_core.equipment.motive_power_unit.mpu_decoder_report import MPUDecoderReport
 from mrcs_core.equipment.track.track_report import TrackReport
 from mrcs_core.equipment.turnout.turnout_report import TurnoutReport
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestEquipmentReportBuilder(unittest.TestCase):
+class TestEquipmentReportBuilder(MRCSTestCase):
 
     def test_construct_block_report(self):
         chars = bytes([0x0e, 0x00, 0xc4, 0x00, 0x78, 0xdb, 0x04, 0x00, 0x00, 0x01, 0x00, 0x11, 0x00, 0x00])

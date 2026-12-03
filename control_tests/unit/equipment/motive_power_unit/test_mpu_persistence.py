@@ -9,13 +9,10 @@ https://realpython.com/python-testing/
 https://www.jetbrains.com/help/pycharm/creating-tests.html
 """
 
-import json
 import unittest
-from pathlib import Path
 
-from mrcs_control.db.db_client import DbClient, DbMode
 from mrcs_control.equipment.motive_power_unit.persistent_mpu_status import PersistentMPUStatus
-from mrcs_control.test.test_helper import TestHelper
+from mrcs_control.test.db_test_case import DbTestCase
 from mrcs_core.equipment.motive_power_unit.mpu_configuration_report import MPUConfigurationReport
 from mrcs_core.equipment.motive_power_unit.mpu_decoder_report import MPUDecoderReport
 from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection, ThrottleSteps
@@ -26,30 +23,25 @@ from mrcs_core.inventory.inventory import Inventory
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestMPUPersistence(unittest.TestCase):
+class TestMPUPersistence(DbTestCase):
 
     @classmethod
     def setUpClass(cls):
-        DbClient.set_client_db_mode(DbMode.TEST)
-        TestHelper.dbSetup()
+        super().setUpClass()
         cls.__setup_db()
 
 
     @classmethod
     def tearDownClass(cls):
         cls.__setup_db()
-        TestHelper.dbTeardown()
+        super().tearDownClass()
 
 
     @classmethod
     def __setup_db(cls):
         PersistentMPUStatus.recreate_tables()
 
-        abs_filename = Path(__file__).parent / 'data' / 'test_001_inventory.json'
-        with open(abs_filename) as fp:
-            jdict = json.load(fp)
-
-        inventory = Inventory.construct_from_jdict(jdict)
+        inventory = cls.load_jsonable(Inventory, 'test_001_inventory.json')
 
         for mpu in inventory.mpu_abstract().items:
             PersistentMPUStatus.narrow(mpu).save()

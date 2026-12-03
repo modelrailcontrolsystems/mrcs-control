@@ -9,15 +9,12 @@ https://realpython.com/python-testing/
 https://www.jetbrains.com/help/pycharm/creating-tests.html
 """
 
-import json
 import unittest
-from pathlib import Path
 
-from mrcs_control.db.db_client import DbClient, DbMode
 from mrcs_control.equipment.block.persistent_block_occupant import PersistentBlockOccupant
 from mrcs_control.equipment.block.persistent_block_status import PersistentBlockStatus
 from mrcs_control.equipment.turnout.persistent_turnout_status import PersistentTurnoutStatus
-from mrcs_control.test.test_helper import TestHelper
+from mrcs_control.test.db_test_case import DbTestCase
 from mrcs_core.equipment.block.block_address import BlockAddress
 from mrcs_core.equipment.block.block_enums import BlockHeading, BlockOccupantOrientation, BlockVoltage
 from mrcs_core.equipment.block.block_id import BlockID
@@ -29,30 +26,25 @@ from mrcs_core.layout.layout import Layout
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestBlockPersistence(unittest.TestCase):
+class TestBlockPersistence(DbTestCase):
 
     @classmethod
     def setUpClass(cls):
-        DbClient.set_client_db_mode(DbMode.TEST)
-        TestHelper.dbSetup()
+        super().setUpClass()
         cls.__setup_db()
 
 
     @classmethod
     def tearDownClass(cls):
         cls.__setup_db()
-        TestHelper.dbTeardown()
+        super().tearDownClass()
 
 
     @classmethod
     def __setup_db(cls):
         PersistentBlockStatus.recreate_tables()
 
-        abs_filename = Path(__file__).parent / 'data' / 'test_001_layout.json'
-        with open(abs_filename) as fp:
-            jdict = json.load(fp)
-
-        layout = Layout.construct_from_jdict(jdict)
+        layout = cls.load_jsonable(Layout, 'test_001_layout.json')
 
         for block in layout.block_abstract().items:
             PersistentBlockStatus.narrow(block).save()
@@ -305,7 +297,6 @@ class TestBlockPersistence(unittest.TestCase):
 
 
     def test_construct_from_db_shift_to_occupied(self):
-        self.maxDiff = None
         obj = PersistentBlockStatus.construct_from_db(['BX01', '7/1', 'UP', 'FREE_WITH_VOLTAGE'],
                                                       ['4660', 'FORWARDS'])
         self.assertEqual('BlockStatus:{label:BX01, address:BlockAddress:{detector:7, channel:1}, heading:UP, '
