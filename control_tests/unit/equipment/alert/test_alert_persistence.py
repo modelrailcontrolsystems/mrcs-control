@@ -12,7 +12,7 @@ https://www.jetbrains.com/help/pycharm/creating-tests.html
 import unittest
 
 from mrcs_control.equipment.alert.persistent_alert import PersistentAlert
-from mrcs_control.test.test_helper import TestHelper
+from mrcs_control.test.db_test_case import DbTestCase
 from mrcs_core.data.iso_datetime import ISODatetime
 from mrcs_core.equipment.alert.alert import Alert
 from mrcs_core.equipment.alert.alert_enums import Impact, Severity, Subject
@@ -20,17 +20,7 @@ from mrcs_core.equipment.alert.alert_enums import Impact, Severity, Subject
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestAlertPersistence(unittest.TestCase):
-
-    @classmethod
-    def setUpClass(cls):
-        TestHelper.dbSetup()
-
-
-    @classmethod
-    def tearDownClass(cls):
-        TestHelper.dbTeardown()
-
+class TestAlertPersistence(DbTestCase):
 
     @classmethod
     def __sample_alert(cls):
@@ -90,7 +80,6 @@ class TestAlertPersistence(unittest.TestCase):
 
 
     def test_resolve(self):
-        self.maxDiff = None
 
         PersistentAlert.recreate_tables()
         obj1 = PersistentAlert.narrow(self.__sample_alert())

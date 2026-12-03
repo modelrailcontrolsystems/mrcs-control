@@ -13,11 +13,12 @@ import unittest
 
 from mrcs_control.dcc.z21.command.dataset import Dataset
 from mrcs_control.dcc.z21.equipment.configuration_variable.cv_report_builder import CVReportBuilder
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestCVReportBuilder(unittest.TestCase):
+class TestCVReportBuilder(MRCSTestCase):
 
     def test_construct_cv(self):
         chars = bytes([0x0a, 0x00, 0x40, 0x00, 0x64, 0x14, 0x01, 0x02, 0x03, 0x70])

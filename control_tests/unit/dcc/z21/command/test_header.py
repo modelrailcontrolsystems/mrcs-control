@@ -12,11 +12,12 @@ https://www.jetbrains.com/help/pycharm/creating-tests.html
 import unittest
 
 from mrcs_control.dcc.z21.command.header import Header, XHeader
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestHeader(unittest.TestCase):
+class TestHeader(MRCSTestCase):
 
     def test_header(self):
         obj1 = Header(0xe8)

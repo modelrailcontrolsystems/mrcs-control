@@ -13,11 +13,12 @@ import unittest
 
 from mrcs_control.dcc.z21.command import CommandMetadata, XCommandMetadata
 from mrcs_control.dcc.z21.command.header import Header, XHeader
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestCommandMetadata(unittest.TestCase):
+class TestCommandMetadata(MRCSTestCase):
 
     def test_found(self):
         obj1 = CommandMetadata.find(Header.LAN_SET_BROADCAST_FLAGS)

@@ -13,11 +13,12 @@ import unittest
 
 from mrcs_control.dcc.z21.command.dataset import Dataset
 from mrcs_control.dcc.z21.command.header import Header
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestDataset(unittest.TestCase):
+class TestDataset(MRCSTestCase):
 
     def test_dataset(self):
         data = bytes([0x89, 0xd4, 0x05, 0x00, 0x04, 0x01, 0x00, 0x11, 0x00, 0x00])

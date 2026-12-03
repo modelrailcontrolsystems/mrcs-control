@@ -14,11 +14,12 @@ import unittest
 from mrcs_control.dcc.z21.command.dataset import Dataset
 from mrcs_control.dcc.z21.equipment.motive_power_unit.mpu_configuration_report_builder import \
     MPUConfigurationReportBuilder
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestMPUConfigurationReportBuilder(unittest.TestCase):
+class TestMPUConfigurationReportBuilder(MRCSTestCase):
 
     def test_construct(self):
         chars = bytes([0x0f, 0x00, 0x40, 0x00, 0xef, 0x00, 0x04, 0x0c, 0xb5, 0x01, 0x00, 0x00, 0x00, 0x00, 0x53])

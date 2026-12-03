@@ -9,20 +9,22 @@ https://realpython.com/python-testing/
 https://www.jetbrains.com/help/pycharm/creating-tests.html
 """
 
-import json
 import unittest
-from pathlib import Path
 
 from mrcs_core.messaging.exchange import Exchange
 from mrcs_core.operations.node_topology import NodeTopology
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestNodeTopology(unittest.TestCase):
-    __filename1 = Path(__file__).parent / 'data' / 'exchange.json'
-    with open(__filename1) as fp:
-        __jdict1 = json.load(fp)
+class TestNodeTopology(MRCSTestCase):
+    __jdict1 = None
+
+
+    @classmethod
+    def setUpClass(cls):
+        cls.__jdict1 = cls.load_json('exchange.json')
 
 
     def test_node_test(self):

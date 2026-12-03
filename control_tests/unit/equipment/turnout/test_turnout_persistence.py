@@ -9,15 +9,12 @@ https://realpython.com/python-testing/
 https://www.jetbrains.com/help/pycharm/creating-tests.html
 """
 
-import json
 import sqlite3
 import unittest
-from pathlib import Path
 
-from mrcs_control.db.db_client import DbClient, DbMode
 from mrcs_control.equipment.block.persistent_block_status import PersistentBlockStatus
 from mrcs_control.equipment.turnout.persistent_turnout_status import PersistentTurnoutStatus
-from mrcs_control.test.test_helper import TestHelper
+from mrcs_control.test.db_test_case import DbTestCase
 from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
 from mrcs_core.equipment.turnout.turnout_report import TurnoutReport
 from mrcs_core.equipment.turnout.turnout_status import TurnoutStatus
@@ -26,19 +23,18 @@ from mrcs_core.layout.layout import Layout
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestTurnoutPersistence(unittest.TestCase):
+class TestTurnoutPersistence(DbTestCase):
 
     @classmethod
     def setUpClass(cls):
-        DbClient.set_client_db_mode(DbMode.TEST)
-        TestHelper.dbSetup()
+        super().setUpClass()
         cls.__setup_db()
 
 
     @classmethod
     def tearDownClass(cls):
         cls.__setup_db()
-        TestHelper.dbTeardown()
+        super().tearDownClass()
 
 
     @classmethod
@@ -47,11 +43,7 @@ class TestTurnoutPersistence(unittest.TestCase):
         PersistentBlockStatus.recreate_tables()
         PersistentTurnoutStatus.recreate_tables()
 
-        abs_filename = Path(__file__).parent / 'data' / 'test_001_layout.json'
-        with open(abs_filename) as fp:
-            jdict = json.load(fp)
-
-        layout = Layout.construct_from_jdict(jdict)
+        layout = cls.load_jsonable(Layout, 'test_001_layout.json')
 
         for block in layout.block_abstract().items:
             PersistentBlockStatus.narrow(block).save()

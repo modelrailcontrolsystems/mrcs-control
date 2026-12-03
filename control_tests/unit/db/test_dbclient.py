@@ -13,23 +13,13 @@ import unittest
 
 from mrcs_control.db.db_client import DbClient
 from mrcs_control.db.db_name import DbName
-from mrcs_control.test.test_helper import TestHelper
+from mrcs_control.test.db_test_case import DbTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestDB(unittest.TestCase):
+class TestDB(DbTestCase):
     __DATABASE = DbName.Test
-
-
-    @classmethod
-    def setUpClass(cls):
-        TestHelper.dbSetup()
-
-
-    @classmethod
-    def tearDownClass(cls):
-        TestHelper.dbTeardown()
 
 
     def test_instance(self):

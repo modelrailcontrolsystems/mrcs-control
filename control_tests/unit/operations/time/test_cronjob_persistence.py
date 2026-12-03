@@ -13,7 +13,7 @@ import time
 import unittest
 
 from mrcs_control.operations.time.persistent_cronjob import PersistentCronjob
-from mrcs_control.test.test_helper import TestHelper
+from mrcs_control.test.db_test_case import DbTestCase
 from mrcs_core.data.iso_datetime import ISODatetime
 from mrcs_core.equipment.equipment_enums import EquipmentType
 from mrcs_core.equipment.equipment_identity import EquipmentIdentifier
@@ -21,17 +21,7 @@ from mrcs_core.equipment.equipment_identity import EquipmentIdentifier
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestCronjobPersistence(unittest.TestCase):
-
-    @classmethod
-    def setUpClass(cls):
-        TestHelper.dbSetup()
-
-
-    @classmethod
-    def tearDownClass(cls):
-        TestHelper.dbTeardown()
-
+class TestCronjobPersistence(DbTestCase):
 
     def test_recreate_tables(self):
         PersistentCronjob.recreate_tables()

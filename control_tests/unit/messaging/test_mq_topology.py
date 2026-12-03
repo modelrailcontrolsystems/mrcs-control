@@ -14,11 +14,12 @@ import unittest
 from mrcs_control.messaging.mq_topology import MQMode, MQTopology
 from mrcs_core.equipment.equipment_enums import EquipmentType
 from mrcs_core.equipment.equipment_identity import EquipmentIdentifier
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestMQTopology(unittest.TestCase):
+class TestMQTopology(MRCSTestCase):
 
     def test_queue_single(self):
         obj1 = MQTopology.SINGLE_PROCESS

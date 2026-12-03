@@ -25,11 +25,12 @@ from mrcs_core.equipment.track.track_enums import TrackMode
 from mrcs_core.equipment.track.track_report import TrackReport
 from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
 from mrcs_core.equipment.turnout.turnout_report import TurnoutReport
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestControlRouterIdentity(unittest.TestCase):
+class TestControlRouterIdentity(MRCSTestCase):
 
     def test_identity_common(self):
         obj1 = BlockID(BlockAddress(1, 2), 3)

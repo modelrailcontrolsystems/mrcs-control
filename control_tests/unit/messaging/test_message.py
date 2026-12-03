@@ -9,28 +9,26 @@ https://realpython.com/python-testing/
 https://www.jetbrains.com/help/pycharm/creating-tests.html
 """
 
-import json
 import unittest
-from pathlib import Path
 
 from mrcs_control.operations.recorder.persistent_message import PersistentMessage
 from mrcs_core.data.json import JSONify
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestMessage(unittest.TestCase):
-    __filename1 = Path(__file__).parent / 'data' / 'hello.json'
-    with open(__filename1) as fp:
-        __jdict1 = json.load(fp)
+class TestMessage(MRCSTestCase):
+    __jdict1 = None
+    __jdict2 = None
+    __jdict3 = None
 
-    __filename2 = Path(__file__).parent / 'data' / 'goodbye.json'
-    with open(__filename2) as fp:
-        __jdict2 = json.load(fp)
 
-    __filename3 = Path(__file__).parent / 'data' / 'one_two.json'
-    with open(__filename3) as fp:
-        __jdict3 = json.load(fp)
+    @classmethod
+    def setUpClass(cls):
+        cls.__jdict1 = cls.load_json('hello.json')
+        cls.__jdict2 = cls.load_json('goodbye.json')
+        cls.__jdict3 = cls.load_json('one_two.json')
 
 
     def test_construct_from_jdict(self):

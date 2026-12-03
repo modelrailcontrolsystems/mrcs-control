@@ -15,11 +15,12 @@ from mrcs_control.operations.motive_power_unit.mpu_status_filter import MPUStatu
 from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.motive_power_unit.mpu_functions import MPUFunctions
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestMPUStatusFilter(unittest.TestCase):
+class TestMPUStatusFilter(MRCSTestCase):
 
     @classmethod
     def __sample_status_mpu_1_1(cls):
@@ -97,7 +98,6 @@ class TestMPUStatusFilter(unittest.TestCase):
 
 
     def test_different_change(self):
-        self.maxDiff = None
         obj1 = MPUStatusFilter()
         obj1.has_changed(self.__sample_status_mpu_1_1())
         obj1.has_changed(self.__sample_status_mpu_2_1())

@@ -13,11 +13,12 @@ import time
 import unittest
 
 from mrcs_control.sys.interval_timer import AsyncIntervalTimer
+from mrcs_core.test_support.mrcs_test_case import MRCSAsyncTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestAsyncIntervalTimer(unittest.IsolatedAsyncioTestCase):
+class TestAsyncIntervalTimer(MRCSAsyncTestCase):
 
     def test_construct(self):
         obj1 = AsyncIntervalTimer(1.5)

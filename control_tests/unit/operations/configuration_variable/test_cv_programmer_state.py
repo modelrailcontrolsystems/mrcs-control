@@ -18,11 +18,12 @@ from mrcs_core.inventory.configuration_variable.types.manufacturer_cv import Man
 from mrcs_core.inventory.configuration_variable.types.numeric_cv import NumericCV
 from mrcs_core.inventory.manufacturer.manufacturer import Manufacturer
 from mrcs_core.operations.state_machine import StateMachineException
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestCVProgrammerState(unittest.TestCase):
+class TestCVProgrammerState(MRCSTestCase):
 
     def test_construct(self):
         obj1 = CVProgrammerState()

@@ -10,11 +10,12 @@ from unittest.mock import MagicMock
 from mrcs_control.messaging.mq_client import MQManager, MQSubscriber
 from mrcs_control.messaging.mq_topology import MQMode, MQTopology
 from mrcs_control.operations.track.track_node import TrackNode
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestMQClient(unittest.TestCase):
+class TestMQClient(MRCSTestCase):
 
     def test_mq_client_close(self):
         manager = MQManager()

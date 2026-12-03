@@ -8,15 +8,17 @@ python -m unittest -v unit/sync/test_blocking_interval_timer.py
 https://realpython.com/python-testing/
 https://www.jetbrains.com/help/pycharm/creating-tests.html
 """
+
 import time
 import unittest
 
 from mrcs_control.sys.interval_timer import BlockingIntervalTimer
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestBlockingIntervalTimer(unittest.TestCase):
+class TestBlockingIntervalTimer(MRCSTestCase):
 
     def test_construct(self):
         obj1 = BlockingIntervalTimer(1.5)

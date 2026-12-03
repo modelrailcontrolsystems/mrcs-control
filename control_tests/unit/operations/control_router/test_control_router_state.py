@@ -16,11 +16,12 @@ from unittest.mock import MagicMock
 from mrcs_control.dcc.z21.command.station import Station
 from mrcs_control.operations.control_router.control_router_state import ControlRouterState, Node
 from mrcs_core.operations.state_machine import StateMachineException
+from mrcs_core.test_support.mrcs_test_case import MRCSTestCase, MRCSAsyncTestCase
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestControlRouterState(unittest.TestCase):
+class TestControlRouterState(MRCSTestCase):
 
     @staticmethod
     def __station() -> Station:
@@ -162,7 +163,7 @@ class TestControlRouterState(unittest.TestCase):
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestControlRouterStateWait(unittest.IsolatedAsyncioTestCase):
+class TestControlRouterStateWait(MRCSAsyncTestCase):
 
     __TIMEOUT = 0.1  # seconds
 
@@ -213,7 +214,7 @@ class TestControlRouterStateWait(unittest.IsolatedAsyncioTestCase):
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TestControlRouterStateLoops(unittest.TestCase):
+class TestControlRouterStateLoops(MRCSTestCase):
 
     __TIMEOUT = 0.1  # seconds
 
