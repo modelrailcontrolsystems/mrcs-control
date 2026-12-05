@@ -215,12 +215,30 @@ class TestBlockPersistence(DbTestCase):
                      BlockOccupant(17767, BlockOccupantOrientation.BACKWARDS)]
         report = BlockOccupancyReport(BlockID(BlockAddress(5, 4), 0x1234), 1, occupants)
 
-        obj1 = PersistentBlockStatus.update_from_block_occupancy_report(report)
+        obj1 = PersistentBlockStatus.update_from_block_occupancy_report(report, True)
         self.assertEqual('BS02', obj1.label)
         self.assertEqual(occupants, obj1.occupants)
 
         obj2 = PersistentBlockStatus.find('BS02')
+        self.assertEqual(2, len(obj1.occupants))
         self.assertEqual(obj1, obj2)
+
+
+    def test_update_from_block_occupancy_report_appends(self):
+        self.__setup_db()
+        occupants = [BlockOccupant(4660, BlockOccupantOrientation.FORWARDS),
+                     BlockOccupant(17767, BlockOccupantOrientation.BACKWARDS)]
+        report = BlockOccupancyReport(BlockID(BlockAddress(5, 4), 0x1234), 1, occupants)
+
+        PersistentBlockStatus.update_from_block_occupancy_report(report, True)
+
+        occupants = [BlockOccupant(5660, BlockOccupantOrientation.FORWARDS),
+                     BlockOccupant(27767, BlockOccupantOrientation.BACKWARDS)]
+        report = BlockOccupancyReport(BlockID(BlockAddress(5, 4), 0x1234), 1, occupants)
+
+        obj1 = PersistentBlockStatus.update_from_block_occupancy_report(report, False)
+        self.assertEqual('BS02', obj1.label)
+        self.assertEqual(4, len(obj1.occupants))
 
 
     def test_update_from_block_occupancy_report_replaces(self):
@@ -229,10 +247,10 @@ class TestBlockPersistence(DbTestCase):
 
         report = BlockOccupancyReport(BlockID(address, 0x1234), 1,
                                       [BlockOccupant(3, BlockOccupantOrientation.FORWARDS)])
-        PersistentBlockStatus.update_from_block_occupancy_report(report)
+        PersistentBlockStatus.update_from_block_occupancy_report(report, True)
 
         report = BlockOccupancyReport(BlockID(address, 0x1234), 1, [])
-        obj = PersistentBlockStatus.update_from_block_occupancy_report(report)
+        obj = PersistentBlockStatus.update_from_block_occupancy_report(report, True)
         self.assertEqual([], obj.occupants)
 
 
@@ -241,7 +259,7 @@ class TestBlockPersistence(DbTestCase):
         report = BlockOccupancyReport(BlockID(BlockAddress(9, 9), 0x1234), 1, [])
 
         with self.assertRaises(KeyError):
-            PersistentBlockStatus.update_from_block_occupancy_report(report)
+            PersistentBlockStatus.update_from_block_occupancy_report(report, True)
 
 
     def test_delete_block(self):
@@ -256,7 +274,7 @@ class TestBlockPersistence(DbTestCase):
         self.__setup_db()
         report = BlockOccupancyReport(BlockID(BlockAddress(5, 4), 0x1234), 1,
                                       [BlockOccupant(3, BlockOccupantOrientation.FORWARDS)])
-        PersistentBlockStatus.update_from_block_occupancy_report(report)
+        PersistentBlockStatus.update_from_block_occupancy_report(report, True)
 
         PersistentBlockStatus.delete_block('BS02')
 
@@ -279,7 +297,7 @@ class TestBlockPersistence(DbTestCase):
         block_id = BlockID(BlockAddress(5, 4), 0x1234)
         report = BlockOccupancyReport(block_id, 1, [BlockOccupant(3, BlockOccupantOrientation.FORWARDS),
                                                     BlockOccupant(4, BlockOccupantOrientation.BACKWARDS)])
-        PersistentBlockStatus.update_from_block_occupancy_report(report)
+        PersistentBlockStatus.update_from_block_occupancy_report(report, True)
 
         PersistentBlockStatus.delete_occupants(block_id)
 
