@@ -11,8 +11,9 @@ https://www.jetbrains.com/help/pycharm/creating-tests.html
 
 import unittest
 
-
 from mrcs_control.operations.route.route_planner import RoutePlanner
+from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
+from mrcs_core.equipment.turnout.turnout_status import TurnoutStatus
 from mrcs_core.layout.layout import Layout
 from mrcs_core.layout.segment.segment_location import SegmentLocation
 from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
@@ -29,19 +30,91 @@ class TestLayoutProlog(MRCSTestCase):
         cls.__layout = cls.load_jsonable(Layout, 'test_001_layout.json', name='test_001')
 
 
-    def test_segments(self):
+    def test_routes(self):
         layout = self.__layout
-        start = SegmentLocation('B01', 'S01')
-        end = SegmentLocation('B04', 'S01')
-        planner = RoutePlanner(layout.as_prolog_segments(), layout.as_prolog_links())
+        planner = RoutePlanner.construct(layout)
         planner.initialise()
 
-        route = planner.route(start, end)
-        self.assertEqual(1, len(route))
-        self.assertEqual('Route:{heading:UP{1}, length:450, configuration:TurnoutConfiguration:'
-                         '{positions:{S02:P1}}, segments:[SegmentLocation:{block_label:B01, segment_label:S01}, '
-                         'SegmentLocation:{block_label:B02, segment_label:S01}, SegmentLocation:{block_label:B02, '
-                         'segment_label:S02}, SegmentLocation:{block_label:B04, segment_label:S01}]}', str(route[0]))
+        start = SegmentLocation('BS01', 'SG01')
+        end = SegmentLocation('BS07', 'SG01')
+
+        routes = planner.routes(start, end)
+        self.assertEqual(2, len(routes))
+        self.assertEqual('Route:{heading:UP{1}, length:2314, configuration:TurnoutConfiguration:{positions:'
+                         '{TW02:P0, TW01:P0, TE02:P0, TE01:P0}}, waypoints:['
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS01, segment_label:SG01}, length:0}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:SG01}, length:140}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:TE01}, length:516}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BN04, segment_label:TE02}, length:720}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BN04, segment_label:SG02}, length:906}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BN05, segment_label:SG01}, length:967}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BN06, segment_label:SG01}, length:1341}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BN06, segment_label:TW02}, length:1404}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:TW01}, length:1608}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:SG02}, length:1794}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS07, segment_label:SG01}, length:2169}]}',
+                         str(routes[0]))
+        self.assertEqual('Route:{heading:UP{1}, length:2280, configuration:TurnoutConfiguration:{positions:'
+                         '{TW01:P1, TE01:P1}}, waypoints:['
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS01, segment_label:SG01}, length:0}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:SG01}, length:140}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:TE01}, length:516}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS03, segment_label:SG01}, length:702}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS04, segment_label:SG01}, length:888}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS05, segment_label:SG01}, length:1388}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:TW01}, length:1574}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:SG02}, length:1760}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS07, segment_label:SG01}, length:2135}]}',
+                         str(routes[1]))
+
+
+    def test_shortest_route(self):
+        layout = self.__layout
+        planner = RoutePlanner.construct(layout)
+        planner.initialise()
+
+        start = SegmentLocation('BS01', 'SG01')
+        end = SegmentLocation('BS07', 'SG01')
+
+        route = planner.shortest_route(start, end)
+        self.assertEqual('Route:{heading:UP{1}, length:2280, configuration:TurnoutConfiguration:{positions:'
+                         '{TW01:P1, TE01:P1}}, waypoints:['
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS01, segment_label:SG01}, length:0}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:SG01}, length:140}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:TE01}, length:516}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS03, segment_label:SG01}, length:702}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS04, segment_label:SG01}, length:888}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS05, segment_label:SG01}, length:1388}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:TW01}, length:1574}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:SG02}, length:1760}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS07, segment_label:SG01}, length:2135}]}',
+                         str(route))
+
+
+    def test_constrained_routes(self):
+        layout = self.__layout
+        planner = RoutePlanner.construct(layout)
+        planner.initialise()
+
+        start = SegmentLocation('BS01', 'SG01')
+        end = SegmentLocation('BS07', 'SG01')
+        te01 = TurnoutStatus('TE01', 'BS02', 3, TurnoutPosition.P1)
+        tw01 = TurnoutStatus('TW01', 'BS06', 2, TurnoutPosition.P1)
+
+        routes = planner.routes(start, end, te01, tw01)
+        self.assertEqual(1, len(routes))
+        self.assertEqual('Route:{heading:UP{1}, length:2280, configuration:TurnoutConfiguration:{positions:'
+                         '{TE01:P1, TW01:P1}}, waypoints:['
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS01, segment_label:SG01}, length:0}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:SG01}, length:140}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:TE01}, length:516}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS03, segment_label:SG01}, length:702}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS04, segment_label:SG01}, length:888}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS05, segment_label:SG01}, length:1388}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:TW01}, length:1574}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:SG02}, length:1760}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS07, segment_label:SG01}, length:2135}]}',
+                         str(routes[0]))
 
 
 # --------------------------------------------------------------------------------------------------------------------
