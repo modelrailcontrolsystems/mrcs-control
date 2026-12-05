@@ -234,7 +234,7 @@ class BlockPersistence(PersistentObject, ABC):
 
 
     @classmethod
-    def update_from_block_occupancy_report(cls, report: BlockOccupancyReport) -> Self:
+    def update_from_block_occupancy_report(cls, report: BlockOccupancyReport, reset_occupants: bool) -> Self:
         client = DbClient.instance(cls.db_name())
 
         try:
@@ -252,11 +252,9 @@ class BlockPersistence(PersistentObject, ABC):
 
             label = row[0]
 
-            # TODO: get existing rows, to preserve invalid status
-
-            # delete within the transaction, so that existing occupants are restored on rollback
-            sql = f'DELETE FROM {occupant_table} WHERE block_label = ?'
-            client.execute(sql, data=(label,))
+            if reset_occupants:
+                sql = f'DELETE FROM {occupant_table} WHERE block_label = ?'
+                client.execute(sql, data=(label,))
 
             for occupant in report.occupants:
                 sql = f'INSERT INTO {occupant_table} (block_label, mpu_address, orientation) VALUES (?, ?, ?)'

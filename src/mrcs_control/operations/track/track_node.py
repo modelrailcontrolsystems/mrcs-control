@@ -149,9 +149,10 @@ class TrackNode(AsyncSubscriberNode):
             report = BlockOccupancyReport.construct_from_jdict(message.body)
 
             if report.is_empty_tail:
-                return  # TODO: > 1 groups add to the occupancy, they don't replace it
+                return
 
-            status = PersistentBlockStatus.update_from_block_occupancy_report(report)
+            reset_occupants = report.occupant_group == 1
+            status = PersistentBlockStatus.update_from_block_occupancy_report(report, reset_occupants)
             self.__publish_update_message(status)
 
         elif body_type == TrackReport.type_name():
