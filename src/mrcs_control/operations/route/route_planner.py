@@ -7,16 +7,21 @@ A prolog route finder
 """
 
 from pathlib import Path
+from typing import Self
 
 import janus_swi as janus
 
-from mrcs_core.layout.route import Route
+from mrcs_core.equipment.turnout.turnout_configuration import TurnoutConfiguration
+from mrcs_core.equipment.turnout.turnout_status import TurnoutStatus
+from mrcs_core.layout.layout import Layout
+from mrcs_core.layout.route.route import Route
 from mrcs_core.layout.segment.prolog_link import PrologLink
 from mrcs_core.layout.segment.prolog_segment import PrologSegment
 from mrcs_core.layout.segment.segment_location import SegmentLocation
 from mrcs_core.sys.logging import Logging
 
 
+# TODO: ensure that there is only one prolog interpreter loaded - use a class field? - TEST first
 # --------------------------------------------------------------------------------------------------------------------
 
 class RoutePlanner(object):
@@ -25,6 +30,11 @@ class RoutePlanner(object):
     """
 
     __ROUTE_FILE = Path(__file__).parent / 'route.pro'
+
+
+    @classmethod
+    def construct(cls, layout: Layout) -> Self:
+        return cls(layout.as_prolog_segments(), layout.as_prolog_links())
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -53,11 +63,12 @@ class RoutePlanner(object):
         self.__initialised = True
 
 
-    def route(self, start: SegmentLocation, end: SegmentLocation) -> list[Route]:
+    def routes(self, start: SegmentLocation, end: SegmentLocation, *turnouts: TurnoutStatus) -> list[Route]:
         if not self.initialised:
             raise RuntimeError('initialise before invoking route')
 
-        params = {'Start': start.as_prolog(), 'End': end.as_prolog(), 'ConfIn': []}
+        conf_in = TurnoutConfiguration.construct_from_turnouts(*turnouts)
+        params = {'Start': start.as_prolog(), 'End': end.as_prolog(), 'ConfIn': conf_in.as_prolog()}
         query = janus.query('route(Start, End, Length, Dir, Route, ConfIn, ConfOut)', params)
 
         try:
@@ -70,7 +81,7 @@ class RoutePlanner(object):
 
     def shortest_route(self, start: SegmentLocation, end: SegmentLocation) -> Route | None:
         try:
-            return min(self.route(start, end))
+            return min(self.routes(start, end))
         except ValueError:
             return None
 

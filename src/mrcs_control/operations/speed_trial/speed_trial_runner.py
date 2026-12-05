@@ -18,7 +18,7 @@ from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
 from mrcs_core.inventory.motive_power_unit.mpu import MPU
 from mrcs_core.layout.block.block import Block
 from mrcs_core.layout.layout import Layout
-from mrcs_core.layout.route import Route
+from mrcs_core.layout.route.route import Route
 from mrcs_core.layout.segment.segment_location import SegmentLocation
 from mrcs_core.messaging.message import Message
 from mrcs_core.operations.node_topology import NodeTopology
@@ -50,7 +50,7 @@ class SpeedTrialRunner(object):
 
         self.__state = SpeedTrialState()
 
-        self.__planner = RoutePlanner(layout.as_prolog_segments(), layout.as_prolog_links())
+        self.__planner = RoutePlanner.construct(layout)
         self.planner.initialise()
 
         self.__node = SpeedTrialNode(ops, on_message=self.on_message)
