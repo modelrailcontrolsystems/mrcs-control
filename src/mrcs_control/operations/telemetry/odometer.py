@@ -35,7 +35,7 @@ class Odometer(object):
         self.__next_block_label = next_block_label
         self.__speed = speed  # metres per second
         self.__distance = distance  # metres
-        self.__rec_time = rec_time
+        self.__rec_time = rec_time  # ISO datetime
 
 
     def __eq__(self, other: Any) -> bool:
@@ -50,8 +50,8 @@ class Odometer(object):
     # ----------------------------------------------------------------------------------------------------------------
 
     def update_speed(self, kph_speed: float, test_now: ISODatetime | None = None) -> None:
-        ms_speed = Conv.ms(kph_speed)
-        average_speed = statistics.mean([self.speed, ms_speed])
+        new_speed = Conv.ms(kph_speed)
+        average_speed = statistics.mean([self.speed, new_speed])
 
         now = ISODatetime.now() if test_now is None else test_now
         elapsed_timedelta = now - self.rec_time
@@ -59,7 +59,7 @@ class Odometer(object):
 
         distance = average_speed * elapsed_time
 
-        self.__speed = round(ms_speed, 3)
+        self.__speed = round(new_speed, 3)
         self.__distance += round(distance, 3)
         self.__rec_time = now
 

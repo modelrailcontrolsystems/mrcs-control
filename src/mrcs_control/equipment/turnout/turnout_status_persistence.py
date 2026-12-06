@@ -3,7 +3,7 @@ Created on 6 Jul 2026
 
 @author: Bruno Beloff (bbeloff@me.com)
 
-SQLite database management for turnout states
+SQLite database management for TurnoutStatus
 """
 
 from abc import ABC

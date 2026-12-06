@@ -3,7 +3,7 @@ Created on 29 Nov 2025
 
 @author: Bruno Beloff (bbeloff@me.com)
 
-SQLite database management for users
+SQLite database management for User
 
 make salt:
 openssl rand -hex 32

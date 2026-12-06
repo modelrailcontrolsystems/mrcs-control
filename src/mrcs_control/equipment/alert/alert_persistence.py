@@ -3,7 +3,7 @@ Created on 15 Nov 2026
 
 @author: Bruno Beloff (bbeloff@me.com)
 
-SQLite database management for messages
+SQLite database management for Alert
 
 https://forum.xojo.com/t/sqlite-return-id-of-record-inserted/37896/3
 """
