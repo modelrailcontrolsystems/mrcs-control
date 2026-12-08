@@ -16,12 +16,12 @@ from mrcs_core.equipment.motive_power_unit.mpu_configuration_report import MPUCo
 from mrcs_core.equipment.motive_power_unit.mpu_decoder_report import MPUDecoderReport
 
 
-# TODO: drop this table when mpu_telemetry_persistence is available - this is rudundant, and slows down reporting
+# TODO: drop this table when mpu_telemetry_persistence is available - rudundant, and slows down reporting?
 # --------------------------------------------------------------------------------------------------------------------
 
 class MPUStatusPersistence(PersistentObject, ABC):
     """
-    SQLite database management for MPU status
+    SQLite database management for MPUStatus
     """
 
     __DB_NAME = DbName.MPU
