@@ -69,7 +69,7 @@ class RoutePlanner(object):
 
         conf_in = TurnoutConfiguration.construct_from_turnouts(*turnouts)
         params = {'Start': start.as_prolog(), 'End': end.as_prolog(), 'ConfIn': conf_in.as_prolog()}
-        query = janus.query('route(Start, End, Length, Dir, Route, ConfIn, ConfOut)', params)
+        query = janus.query('route(Start, End, Length, Heading, Route, ConfIn, ConfOut)', params)
 
         try:
             routes = [Route.construct_from_prolog(pdict) for pdict in query]

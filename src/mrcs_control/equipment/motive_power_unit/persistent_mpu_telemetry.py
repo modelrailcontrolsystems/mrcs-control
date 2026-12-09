@@ -10,8 +10,8 @@ from typing import Self
 
 from mrcs_control.data.persistence import PersistentObject
 from mrcs_control.equipment.motive_power_unit.mpu_telemetry_persistence import MPUTelemetryPersistence
-from mrcs_core.equipment.block.block_enums import BlockHeading
 from mrcs_core.equipment.motive_power_unit.mpu_telemetry import MPUTelemetry
+from mrcs_core.navigation.heading import Heading
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -36,14 +36,14 @@ class PersistentMPUTelemetry(MPUTelemetry, MPUTelemetryPersistence, PersistentOb
     def construct_from_db(cls, row, *child_rows) -> Self:
         mpu_label, block_label, position, speed, db_heading = row
 
-        heading = BlockHeading[db_heading]
+        heading = Heading[db_heading]
 
         return cls(mpu_label, block_label, position, speed, heading)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, mpu_label: str, block_label: str, position: int, speed: float, heading: BlockHeading):
+    def __init__(self, mpu_label: str, block_label: str, position: int, speed: float, heading: Heading):
         super().__init__(mpu_label, block_label, position, speed, heading)
 
 

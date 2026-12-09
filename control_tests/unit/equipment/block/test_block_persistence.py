@@ -16,12 +16,14 @@ from mrcs_control.equipment.block.persistent_block_status import PersistentBlock
 from mrcs_control.equipment.turnout.persistent_turnout_status import PersistentTurnoutStatus
 from mrcs_control.test.db_test_case import DbTestCase
 from mrcs_core.equipment.block.block_address import BlockAddress
-from mrcs_core.equipment.block.block_enums import BlockHeading, BlockOccupantOrientation, BlockVoltage
+from mrcs_core.equipment.block.block_enums import BlockVoltage
 from mrcs_core.equipment.block.block_id import BlockID
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
 from mrcs_core.equipment.block.block_report import BlockOccupancyReport, BlockVoltageReport
 from mrcs_core.equipment.block.block_status import BlockStatus
 from mrcs_core.layout.layout import Layout
+from mrcs_core.navigation.heading import Heading
+from mrcs_core.navigation.orientation import Orientation
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -117,10 +119,10 @@ class TestBlockPersistence(DbTestCase):
 
     def test_save_new(self):
         self.__setup_db()
-        obj1 = PersistentBlockStatus('BX01', BlockAddress(7, 1), BlockHeading.UP,
+        obj1 = PersistentBlockStatus('BX01', BlockAddress(7, 1), Heading.UP,
                                      BlockVoltage.OCCUPIED_WITH_VOLTAGE,
-                                     BlockOccupant(17767, BlockOccupantOrientation.BACKWARDS),
-                                     BlockOccupant(4660, BlockOccupantOrientation.FORWARDS))
+                                     BlockOccupant(17767, Orientation.BACKWARDS),
+                                     BlockOccupant(4660, Orientation.FORWARDS))
         obj1.save()
 
         obj2 = PersistentBlockStatus.find('BX01')
@@ -131,12 +133,12 @@ class TestBlockPersistence(DbTestCase):
     def test_save_replace(self):
         self.__setup_db()
         obj1 = self.__find('BS01')
-        obj2 = PersistentBlockStatus(obj1.label, obj1.address, BlockHeading.DOWN, BlockVoltage.FREE_WITH_VOLTAGE,
-                                     BlockOccupant(3, BlockOccupantOrientation.FORWARDS))
+        obj2 = PersistentBlockStatus(obj1.label, obj1.address, Heading.DOWN, BlockVoltage.FREE_WITH_VOLTAGE,
+                                     BlockOccupant(3, Orientation.FORWARDS))
         obj2.save()
 
-        obj3 = PersistentBlockStatus(obj1.label, obj1.address, BlockHeading.UP, BlockVoltage.OCCUPIED_WITH_VOLTAGE,
-                                     BlockOccupant(4, BlockOccupantOrientation.BACKWARDS))
+        obj3 = PersistentBlockStatus(obj1.label, obj1.address, Heading.UP, BlockVoltage.OCCUPIED_WITH_VOLTAGE,
+                                     BlockOccupant(4, Orientation.BACKWARDS))
         obj3.save()
 
         obj4 = PersistentBlockStatus.find('BS01')
@@ -147,7 +149,7 @@ class TestBlockPersistence(DbTestCase):
     def test_save_cascades_turnouts(self):
         self.__setup_db()
         obj1 = self.__find('BS02')
-        obj2 = PersistentBlockStatus(obj1.label, obj1.address, BlockHeading.UP, BlockVoltage.OCCUPIED_WITH_VOLTAGE)
+        obj2 = PersistentBlockStatus(obj1.label, obj1.address, Heading.UP, BlockVoltage.OCCUPIED_WITH_VOLTAGE)
         obj2.save()  # REPLACE deletes the block's turnouts by cascade
 
         self.assertIsNone(PersistentTurnoutStatus.find('TE01'))
@@ -157,7 +159,7 @@ class TestBlockPersistence(DbTestCase):
     def test_save_duplicate_address(self):
         self.__setup_db()
         obj1 = self.__find('BS01')
-        obj2 = PersistentBlockStatus('BX01', obj1.address, BlockHeading.UP, BlockVoltage.UNKNOWN)
+        obj2 = PersistentBlockStatus('BX01', obj1.address, Heading.UP, BlockVoltage.UNKNOWN)
         obj2.save()  # REPLACE resolves the UNIQUE address conflict
 
         self.assertFalse(PersistentBlockStatus.exists('BS01'))
@@ -168,8 +170,8 @@ class TestBlockPersistence(DbTestCase):
         self.__setup_db()
         obj1 = self.__find('BS03')
         obj2 = PersistentBlockStatus(obj1.label, obj1.address, obj1.heading, obj1.voltage,
-                                     BlockOccupant(3, BlockOccupantOrientation.FORWARDS),
-                                     BlockOccupant(4, BlockOccupantOrientation.BACKWARDS))
+                                     BlockOccupant(3, Orientation.FORWARDS),
+                                     BlockOccupant(4, Orientation.BACKWARDS))
         obj2.save()
 
         objs = {obj.label: obj for obj in PersistentBlockStatus.find_all()}
@@ -193,7 +195,7 @@ class TestBlockPersistence(DbTestCase):
         self.__setup_db()
         obj1 = self.__find('BS02')
         obj2 = PersistentBlockStatus(obj1.label, obj1.address, obj1.heading, obj1.voltage,
-                                     BlockOccupant(3, BlockOccupantOrientation.FORWARDS))
+                                     BlockOccupant(3, Orientation.FORWARDS))
         obj2.save()
 
         report = BlockVoltageReport(BlockID(obj1.address, 0x1234), BlockVoltage.OCCUPIED_NO_VOLTAGE)
@@ -211,8 +213,8 @@ class TestBlockPersistence(DbTestCase):
 
     def test_update_from_block_occupancy_report(self):
         self.__setup_db()
-        occupants = [BlockOccupant(4660, BlockOccupantOrientation.FORWARDS),
-                     BlockOccupant(17767, BlockOccupantOrientation.BACKWARDS)]
+        occupants = [BlockOccupant(4660, Orientation.FORWARDS),
+                     BlockOccupant(17767, Orientation.BACKWARDS)]
         report = BlockOccupancyReport(BlockID(BlockAddress(5, 4), 0x1234), 1, occupants)
 
         obj1 = PersistentBlockStatus.update_from_block_occupancy_report(report, True)
@@ -226,14 +228,14 @@ class TestBlockPersistence(DbTestCase):
 
     def test_update_from_block_occupancy_report_appends(self):
         self.__setup_db()
-        occupants = [BlockOccupant(4660, BlockOccupantOrientation.FORWARDS),
-                     BlockOccupant(17767, BlockOccupantOrientation.BACKWARDS)]
+        occupants = [BlockOccupant(4660, Orientation.FORWARDS),
+                     BlockOccupant(17767, Orientation.BACKWARDS)]
         report = BlockOccupancyReport(BlockID(BlockAddress(5, 4), 0x1234), 1, occupants)
 
         PersistentBlockStatus.update_from_block_occupancy_report(report, True)
 
-        occupants = [BlockOccupant(5660, BlockOccupantOrientation.FORWARDS),
-                     BlockOccupant(27767, BlockOccupantOrientation.BACKWARDS)]
+        occupants = [BlockOccupant(5660, Orientation.FORWARDS),
+                     BlockOccupant(27767, Orientation.BACKWARDS)]
         report = BlockOccupancyReport(BlockID(BlockAddress(5, 4), 0x1234), 1, occupants)
 
         obj1 = PersistentBlockStatus.update_from_block_occupancy_report(report, False)
@@ -246,7 +248,7 @@ class TestBlockPersistence(DbTestCase):
         address = BlockAddress(5, 4)
 
         report = BlockOccupancyReport(BlockID(address, 0x1234), 1,
-                                      [BlockOccupant(3, BlockOccupantOrientation.FORWARDS)])
+                                      [BlockOccupant(3, Orientation.FORWARDS)])
         PersistentBlockStatus.update_from_block_occupancy_report(report, True)
 
         report = BlockOccupancyReport(BlockID(address, 0x1234), 1, [])
@@ -273,7 +275,7 @@ class TestBlockPersistence(DbTestCase):
     def test_delete_block_cascades(self):
         self.__setup_db()
         report = BlockOccupancyReport(BlockID(BlockAddress(5, 4), 0x1234), 1,
-                                      [BlockOccupant(3, BlockOccupantOrientation.FORWARDS)])
+                                      [BlockOccupant(3, Orientation.FORWARDS)])
         PersistentBlockStatus.update_from_block_occupancy_report(report, True)
 
         PersistentBlockStatus.delete_block('BS02')
@@ -282,7 +284,7 @@ class TestBlockPersistence(DbTestCase):
         self.assertEqual([], PersistentTurnoutStatus.find_for_block('BS02'))
 
         # re-create the block - no orphaned occupants should re-appear
-        PersistentBlockStatus('BS02', BlockAddress(5, 4), BlockHeading.UNASSIGNED, BlockVoltage.UNKNOWN).save()
+        PersistentBlockStatus('BS02', BlockAddress(5, 4), Heading.UNASSIGNED, BlockVoltage.UNKNOWN).save()
         self.assertEqual([], self.__find('BS02').occupants)
 
 
@@ -295,8 +297,8 @@ class TestBlockPersistence(DbTestCase):
     def test_delete_occupants(self):
         self.__setup_db()
         block_id = BlockID(BlockAddress(5, 4), 0x1234)
-        report = BlockOccupancyReport(block_id, 1, [BlockOccupant(3, BlockOccupantOrientation.FORWARDS),
-                                                    BlockOccupant(4, BlockOccupantOrientation.BACKWARDS)])
+        report = BlockOccupancyReport(block_id, 1, [BlockOccupant(3, Orientation.FORWARDS),
+                                                    BlockOccupant(4, Orientation.BACKWARDS)])
         PersistentBlockStatus.update_from_block_occupancy_report(report, True)
 
         PersistentBlockStatus.delete_occupants(block_id)
@@ -308,7 +310,7 @@ class TestBlockPersistence(DbTestCase):
     # ----------------------------------------------------------------------------------------------------------------
 
     def test_narrow(self):
-        obj1 = BlockStatus('BX01', BlockAddress(7, 1), BlockHeading.UP, BlockVoltage.FREE_WITH_VOLTAGE)
+        obj1 = BlockStatus('BX01', BlockAddress(7, 1), Heading.UP, BlockVoltage.FREE_WITH_VOLTAGE)
         obj2 = PersistentBlockStatus.narrow(obj1)
         self.assertIsInstance(obj2, PersistentBlockStatus)
         self.assertEqual(obj1, obj2)
@@ -323,19 +325,19 @@ class TestBlockPersistence(DbTestCase):
 
 
     def test_as_db_insert(self):
-        obj = PersistentBlockStatus('BX01', BlockAddress(7, 1), BlockHeading.UP, BlockVoltage.FREE_WITH_VOLTAGE)
+        obj = PersistentBlockStatus('BX01', BlockAddress(7, 1), Heading.UP, BlockVoltage.FREE_WITH_VOLTAGE)
         self.assertEqual(('BX01', '7/1', 'UP', 'FREE_WITH_VOLTAGE'), obj.as_db_insert())
 
 
     def test_as_db_update(self):
-        obj = PersistentBlockStatus('BX01', BlockAddress(7, 1), BlockHeading.UP, BlockVoltage.FREE_WITH_VOLTAGE)
+        obj = PersistentBlockStatus('BX01', BlockAddress(7, 1), Heading.UP, BlockVoltage.FREE_WITH_VOLTAGE)
         with self.assertRaises(NotImplementedError):
             obj.as_db_update()
 
 
     def test_children(self):
-        obj = PersistentBlockStatus('BX01', BlockAddress(7, 1), BlockHeading.UP, BlockVoltage.FREE_WITH_VOLTAGE,
-                                    BlockOccupant(4660, BlockOccupantOrientation.FORWARDS))
+        obj = PersistentBlockStatus('BX01', BlockAddress(7, 1), Heading.UP, BlockVoltage.FREE_WITH_VOLTAGE,
+                                    BlockOccupant(4660, Orientation.FORWARDS))
         children = obj.children()
         self.assertEqual(1, len(children))
         self.assertIsInstance(children[0], PersistentBlockOccupant)

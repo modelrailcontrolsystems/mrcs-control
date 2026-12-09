@@ -12,9 +12,9 @@ https://www.jetbrains.com/help/pycharm/creating-tests.html
 import unittest
 
 from mrcs_control.operations.motive_power_unit.mpu_status_filter import MPUStatusFilter
-from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.motive_power_unit.mpu_functions import MPUFunctions
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
+from mrcs_core.navigation.direction import Direction
 from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
@@ -25,25 +25,25 @@ class TestMPUStatusFilter(MRCSTestCase):
     @classmethod
     def __sample_status_mpu_1_1(cls):
         return MPUStatus('A', 1, MPUFunctions([True]), 0, 0, 0.0,
-                         MPUDirection.FORWARD)
+                         Direction.FORWARD)
 
 
     @classmethod
     def __sample_status_mpu_1_2(cls):
         return MPUStatus('A', 1, MPUFunctions([True]), 0, 10, 5.5,
-                         MPUDirection.FORWARD)
+                         Direction.FORWARD)
 
 
     @classmethod
     def __sample_status_mpu_2_1(cls):
         return MPUStatus('B', 2, MPUFunctions([True]), 0, 0, 0.0,
-                         MPUDirection.FORWARD)
+                         Direction.FORWARD)
 
 
     @classmethod
     def __sample_status_mpu_2_2(cls):
         return MPUStatus('B', 2, MPUFunctions([True]), 0, 10, 5.5,
-                         MPUDirection.FORWARD)
+                         Direction.FORWARD)
 
 
     # ----------------------------------------------------------------------------------------------------------------

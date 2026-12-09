@@ -8,8 +8,8 @@ The augmented states of a single speed trial journey
 
 from enum import StrEnum, unique
 
-from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
+from mrcs_core.navigation.direction import Direction
 from mrcs_core.operations.speed.speed_log import SpeedLog
 from mrcs_core.operations.state_machine import StateMachine
 
@@ -54,7 +54,7 @@ class SpeedTrialState(StateMachine[Node]):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, direction: MPUDirection = MPUDirection.UNKNOWN, latest_mpu_status: MPUStatus | None = None,
+    def __init__(self, direction: Direction = Direction.UNKNOWN, latest_mpu_status: MPUStatus | None = None,
                  speed_log: SpeedLog | None = None):
         super().__init__(Node.STANDBY)
 
@@ -87,7 +87,7 @@ class SpeedTrialState(StateMachine[Node]):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def go_STARTING(self, direction: MPUDirection) -> None:
+    def go_STARTING(self, direction: Direction) -> None:
         self._go(Node.STARTING)
         self.__direction = direction
         self.__latest_mpu_status = None

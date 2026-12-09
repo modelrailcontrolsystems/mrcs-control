@@ -11,9 +11,9 @@ from abc import ABC
 from mrcs_control.cli.args.command_group_actions import CVAction, MPUDriveAction, TurnoutAction, Valid
 from mrcs_control.dcc.z21.command.command import Command, XCommand
 from mrcs_core.cli.args.common_args import CommonArgs
-from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.track.track_enums import TrackMode
 from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
+from mrcs_core.navigation.direction import Direction
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -77,7 +77,7 @@ class CommandGroup(CommonArgs, ABC):
             return XCommand.lan_x_get_mpu(self.get_mpu)
 
         if self.set_mpu_drive is not None:
-            direction = MPUDirection.FORWARD if self.set_mpu_drive[1] == 'FWD' else MPUDirection.REVERSE
+            direction = Direction.FORWARD if self.set_mpu_drive[1] == 'FWD' else Direction.REVERSE
             return XCommand.lan_x_set_mpu_drive(self.set_mpu_drive[0], direction, self.set_mpu_drive[2])
 
         if self.read_cv is not None:

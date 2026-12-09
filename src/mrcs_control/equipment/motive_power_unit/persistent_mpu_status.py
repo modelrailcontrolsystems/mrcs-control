@@ -21,9 +21,9 @@ from typing import Self
 
 from mrcs_control.data.persistence import PersistentObject
 from mrcs_control.equipment.motive_power_unit.mpu_status_persistence import MPUStatusPersistence
-from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.motive_power_unit.mpu_functions import MPUFunctions
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
+from mrcs_core.navigation.direction import Direction
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -50,13 +50,13 @@ class PersistentMPUStatus(MPUStatus, MPUStatusPersistence, PersistentObject):
         label, mpu_address, functions, throttle, reported_speed, actual_speed, direction = row
 
         return cls(label, mpu_address, MPUFunctions.construct_from_jdict(functions), throttle, reported_speed,
-                   actual_speed, MPUDirection[direction])
+                   actual_speed, Direction[direction])
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
     def __init__(self, label: str, mpu_address: int, functions: MPUFunctions, throttle: int | None,
-                 reported_speed: int | None, actual_speed: float | None, direction: MPUDirection):
+                 reported_speed: int | None, actual_speed: float | None, direction: Direction):
         super().__init__(label, mpu_address, functions, throttle, reported_speed, actual_speed, direction)
 
 
