@@ -132,12 +132,12 @@ class XCommandMetadata(CommandMetadata):
     Information that is common to each XCommand with a given x-header.
     """
 
-    __CATALOG: Dict[XHeader, XCommandMetadata]
+    __X_CATALOG: Dict[XHeader, XCommandMetadata]
 
 
     @classmethod
     def init(cls):
-        cls.__CATALOG = {
+        cls.__X_CATALOG = {
             XHeader.LAN_X_CV_READ: cls(XHeader.LAN_X_CV_READ, 1, cls.argv_get_cv, '>BH', CVReport),
             XHeader.LAN_X_CV_WRITE: cls(XHeader.LAN_X_CV_WRITE, 2, cls.argv_set_cv, '>BHB', CVReport),
             XHeader.LAN_X_GET_LOCO: cls(XHeader.LAN_X_GET_LOCO, 1, cls.argv_get_mpu, '>BH', MPUConfigurationReport),
@@ -151,7 +151,7 @@ class XCommandMetadata(CommandMetadata):
     @classmethod
     def find_x(cls, x_header: XHeader):
         try:
-            return cls.__CATALOG[x_header]
+            return cls.__X_CATALOG[x_header]
         except KeyError:
             raise TypeError(x_header.name)
 
