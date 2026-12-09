@@ -26,10 +26,11 @@ from mrcs_core.equipment.control_router.control_router_report import ControlRout
 from mrcs_core.equipment.conviguration_variable.cv_report import CVReport
 from mrcs_core.equipment.motive_power_unit.mpu_configuration_report import MPUConfigurationReport
 from mrcs_core.equipment.motive_power_unit.mpu_decoder_report import MPUDecoderReport
-from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection, ThrottleSteps
+from mrcs_core.equipment.motive_power_unit.mpu_enums import ThrottleSteps
 from mrcs_core.equipment.track.track_report import TrackReport
 from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
 from mrcs_core.equipment.turnout.turnout_report import TurnoutReport
+from mrcs_core.navigation.direction import Direction
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -179,7 +180,7 @@ class XCommandMetadata(CommandMetadata):
     @classmethod
     def argv_set_mpu_drive(cls, *args: int) -> tuple[int, ...]:
         db0 = ThrottleSteps.STEPS_128.to_speed_byte()
-        direction = 0x80 if args[1] == MPUDirection.FORWARD else 0x00
+        direction = 0x80 if args[1] == Direction.FORWARD else 0x00
         db3 = direction | args[2]
         return db0, args[0], db3
 

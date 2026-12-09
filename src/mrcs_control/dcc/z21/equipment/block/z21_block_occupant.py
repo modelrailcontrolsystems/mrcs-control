@@ -16,8 +16,8 @@ https://github.com/botmonster/z21aio/tree/main
 https://gitlab.com/z21-fpm/z21_python
 """
 
-from mrcs_core.equipment.block.block_enums import BlockOccupantOrientation
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
+from mrcs_core.navigation.orientation import Orientation
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -33,6 +33,6 @@ class Z21BlockOccupant(object):
         mpu_address = data & 0x3fff
 
         # may raise ValueError
-        orientation = BlockOccupantOrientation((data >> 14) & 0x0003)
+        orientation = Orientation((data >> 14) & 0x0003)
 
         return BlockOccupant(mpu_address, orientation)

@@ -13,7 +13,6 @@ from mrcs_control.operations.route.route_planner import RoutePlanner
 from mrcs_control.operations.speed_trial.speed_trial_node import SpeedTrialNode
 from mrcs_control.operations.speed_trial.speed_trial_state import SpeedTrialState
 from mrcs_core.equipment.block.block_status import BlockStatus
-from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
 from mrcs_core.inventory.motive_power_unit.mpu import MPU
 from mrcs_core.layout.block.block import Block
@@ -21,6 +20,7 @@ from mrcs_core.layout.layout import Layout
 from mrcs_core.layout.route.route import Route
 from mrcs_core.layout.segment.segment_location import SegmentLocation
 from mrcs_core.messaging.message import Message
+from mrcs_core.navigation.direction import Direction
 from mrcs_core.operations.node_topology import NodeTopology
 from mrcs_core.operations.speed.speed_run import SpeedRun
 from mrcs_core.operations.speed.speed_trial import SpeedTrial
@@ -98,7 +98,7 @@ class SpeedTrialRunner(object):
                 self.state.go_STOPPING()
 
 
-    def __mpu_message(self, direction: MPUDirection, speed: int) -> Message:
+    def __mpu_message(self, direction: Direction, speed: int) -> Message:
         drive_command = XCommand.lan_x_set_mpu_drive(self.mpu.address, direction, speed)
         return Message(self.node.control_routing_key(), drive_command)
 

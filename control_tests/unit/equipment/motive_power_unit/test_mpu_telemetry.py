@@ -13,8 +13,8 @@ import unittest
 
 from mrcs_control.equipment.motive_power_unit.persistent_mpu_telemetry import PersistentMPUTelemetry
 from mrcs_control.test.db_test_case import DbTestCase
-from mrcs_core.equipment.block.block_enums import BlockHeading
 from mrcs_core.equipment.motive_power_unit.mpu_telemetry import MPUTelemetry
+from mrcs_core.navigation.heading import Heading
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -50,7 +50,7 @@ class TestMPUTelemetry(DbTestCase):
 
     @classmethod
     def __save_telemetry(cls, mpu_label: str, block_label: str) -> PersistentMPUTelemetry:
-        obj = PersistentMPUTelemetry(mpu_label, block_label, 123, 0.0, BlockHeading.UP)
+        obj = PersistentMPUTelemetry(mpu_label, block_label, 123, 0.0, Heading.UP)
         obj.save()
 
         return obj
@@ -90,7 +90,7 @@ class TestMPUTelemetry(DbTestCase):
     def test_update(self):
         self.__setup_db()
         obj1 = PersistentMPUTelemetry.find('MPU1')
-        obj1.update('BLK3', 1, 12.3, BlockHeading.DOWN)
+        obj1.update('BLK3', 1, 12.3, Heading.DOWN)
         obj1.save()
         obj2 = PersistentMPUTelemetry.find('MPU1')
         self.assertEqual('MPUTelemetry:{mpu_label:MPU1, block_label:BLK3, position:1, speed:44.28, '
@@ -125,7 +125,7 @@ class TestMPUTelemetry(DbTestCase):
     # ----------------------------------------------------------------------------------------------------------------
 
     def test_narrow(self):
-        obj1 = MPUTelemetry('MPU1', 'BLK1', 123, 0.0, BlockHeading.UP)
+        obj1 = MPUTelemetry('MPU1', 'BLK1', 123, 0.0, Heading.UP)
         obj2 = PersistentMPUTelemetry.narrow(obj1)
         self.assertIsInstance(obj2, PersistentMPUTelemetry)
         self.assertEqual(obj1, obj2)

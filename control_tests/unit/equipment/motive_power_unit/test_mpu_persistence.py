@@ -15,10 +15,11 @@ from mrcs_control.equipment.motive_power_unit.persistent_mpu_status import Persi
 from mrcs_control.test.db_test_case import DbTestCase
 from mrcs_core.equipment.motive_power_unit.mpu_configuration_report import MPUConfigurationReport
 from mrcs_core.equipment.motive_power_unit.mpu_decoder_report import MPUDecoderReport
-from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection, ThrottleSteps
+from mrcs_core.equipment.motive_power_unit.mpu_enums import ThrottleSteps
 from mrcs_core.equipment.motive_power_unit.mpu_functions import MPUFunctions
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
 from mrcs_core.inventory.inventory import Inventory
+from mrcs_core.navigation.direction import Direction
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -58,7 +59,7 @@ class TestMPUPersistence(DbTestCase):
     @classmethod
     def __save_mpu(cls, label: str, mpu_address: int) -> PersistentMPUStatus:
         obj = PersistentMPUStatus(label, mpu_address, MPUFunctions.construct_from_jdict('+-+'),
-                                  12, 7, 3.6, MPUDirection.FORWARD)
+                                  12, 7, 3.6, Direction.FORWARD)
         obj.save()
 
         return obj
@@ -148,7 +149,7 @@ class TestMPUPersistence(DbTestCase):
         self.__setup_db()
         obj1 = self.__find('DB59')
         obj2 = PersistentMPUStatus(obj1.label, obj1.mpu_address, MPUFunctions.construct_from_jdict('++-'),
-                                   20, 15, 7.5, MPUDirection.REVERSE)
+                                   20, 15, 7.5, Direction.REVERSE)
         obj2.save()
 
         obj3 = PersistentMPUStatus.find('DB59')
@@ -184,7 +185,7 @@ class TestMPUPersistence(DbTestCase):
                                         12, False, False, True)
 
         obj = PersistentMPUStatus.update_from_configuration_report(report)
-        self.assertEqual(MPUDirection.FORWARD, obj.direction)
+        self.assertEqual(Direction.FORWARD, obj.direction)
 
 
     def test_update_from_configuration_report_preserves_speed(self):
@@ -256,7 +257,7 @@ class TestMPUPersistence(DbTestCase):
 
     def test_narrow(self):
         obj1 = MPUStatus('CL60', 4, MPUFunctions.construct_from_jdict('+-+'),
-                         12, 7, 3.6, MPUDirection.FORWARD)
+                         12, 7, 3.6, Direction.FORWARD)
         obj2 = PersistentMPUStatus.narrow(obj1)
         self.assertIsInstance(obj2, PersistentMPUStatus)
         self.assertEqual(obj1, obj2)
@@ -277,13 +278,13 @@ class TestMPUPersistence(DbTestCase):
 
     def test_as_db_insert(self):
         obj = PersistentMPUStatus('CL60', 4, MPUFunctions.construct_from_jdict('+-+'),
-                                  12, 7, 3.6, MPUDirection.FORWARD)
+                                  12, 7, 3.6, Direction.FORWARD)
         self.assertEqual(('CL60', 4, '+-+', 12, 7, 3.6, 'FORWARD'), obj.as_db_insert())
 
 
     def test_as_db_update(self):
         obj = PersistentMPUStatus('CL60', 4, MPUFunctions.construct_from_jdict('+-+'),
-                                  12, 7, 3.6, MPUDirection.FORWARD)
+                                  12, 7, 3.6, Direction.FORWARD)
         with self.assertRaises(NotImplementedError):
             obj.as_db_update()
 

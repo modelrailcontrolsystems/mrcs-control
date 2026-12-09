@@ -31,10 +31,11 @@ from mrcs_control.equipment.block.block_persistence import BlockPersistence
 from mrcs_control.equipment.block.persistent_block_occupant import PersistentBlockOccupant
 from mrcs_control.equipment.turnout.persistent_turnout_status import PersistentTurnoutStatus
 from mrcs_core.equipment.block.block_address import BlockAddress
-from mrcs_core.equipment.block.block_enums import BlockHeading, BlockVoltage
+from mrcs_core.equipment.block.block_enums import BlockVoltage
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
 from mrcs_core.equipment.block.block_status import BlockStatus
 from mrcs_core.equipment.turnout.turnout_status import TurnoutStatus
+from mrcs_core.navigation.heading import Heading
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -60,7 +61,7 @@ class PersistentBlockStatus(BlockStatus, BlockPersistence, PersistentObject):
         label, shortform_address, db_heading, db_voltage = row
 
         address = BlockAddress.construct_from_shortform(shortform_address)
-        heading = BlockHeading[db_heading]
+        heading = Heading[db_heading]
         voltage = BlockVoltage[db_voltage]
 
         occupants = [PersistentBlockOccupant.construct_from_db(occupant_row) for occupant_row in child_rows]
@@ -73,7 +74,7 @@ class PersistentBlockStatus(BlockStatus, BlockPersistence, PersistentObject):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, label: str, address: BlockAddress, heading: BlockHeading, voltage: BlockVoltage,
+    def __init__(self, label: str, address: BlockAddress, heading: Heading, voltage: BlockVoltage,
                  *occupants: BlockOccupant):
         super().__init__(label, address, heading, voltage, *occupants)
 

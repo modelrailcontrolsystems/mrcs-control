@@ -15,8 +15,8 @@ from typing import Self
 
 from mrcs_control.data.persistence import PersistentObject
 from mrcs_control.equipment.block.block_persistence import BlockPersistence
-from mrcs_core.equipment.block.block_enums import BlockOccupantOrientation
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
+from mrcs_core.navigation.orientation import Orientation
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -41,12 +41,12 @@ class PersistentBlockOccupant(BlockOccupant, BlockPersistence, PersistentObject)
     def construct_from_db(cls, row, *child_rows) -> Self:
         mpu_address, orientation = row
 
-        return cls(int(mpu_address), BlockOccupantOrientation[orientation])
+        return cls(int(mpu_address), Orientation[orientation])
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, address: int, orientation: BlockOccupantOrientation):
+    def __init__(self, address: int, orientation: Orientation):
         super().__init__(address, orientation)
 
 

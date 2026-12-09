@@ -19,9 +19,9 @@ from mrcs_control.dcc.z21.command.dataset import Dataset, XDataset
 from mrcs_control.dcc.z21.command.header import Header, XHeader
 from mrcs_core.data.json import JSONable
 from mrcs_core.equipment.control_router.control_router_subscription import ControlRouterSubscription
-from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.track.track_enums import TrackMode
 from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
+from mrcs_core.navigation.direction import Direction
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ class XCommand(Command):
 
 
     @classmethod
-    def lan_x_set_mpu_drive(cls, address: int, direction: MPUDirection, speed: int) -> Self:
+    def lan_x_set_mpu_drive(cls, address: int, direction: Direction, speed: int) -> Self:
         return cls.construct_x(XHeader.LAN_X_SET_LOCO_DRIVE, address, direction, speed)
 
 

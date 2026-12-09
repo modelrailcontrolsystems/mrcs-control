@@ -13,9 +13,9 @@ import unittest
 
 from mrcs_control.dcc.z21.command.command import Command, XCommand
 from mrcs_control.dcc.z21.command.station import Station
-from mrcs_core.equipment.motive_power_unit.mpu_enums import MPUDirection
 from mrcs_core.equipment.track.track_enums import TrackMode
 from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
+from mrcs_core.navigation.direction import Direction
 from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 
@@ -63,12 +63,12 @@ class TestCommandBuilders(MRCSTestCase):
 
     def test_lan_x_set_mpu_drive(self):
         # this is an example of a command returning a "false" header
-        obj1 = XCommand.lan_x_set_mpu_drive(1, MPUDirection.FORWARD, 34)
+        obj1 = XCommand.lan_x_set_mpu_drive(1, Direction.FORWARD, 34)
         self.assertEqual('XCommand:{header:LAN_X, x_header:LAN_X_SET_LOCO_FUNC, argv:[0x13, 0x1, 0xa2]}', str(obj1))
 
 
     def test_lan_x_set_mpu_drive_meta(self):
-        obj1 = XCommand.lan_x_set_mpu_drive(1, MPUDirection.FORWARD, 34)
+        obj1 = XCommand.lan_x_set_mpu_drive(1, Direction.FORWARD, 34)
         meta = obj1.meta
         self.assertEqual('XCommandMetadata:{header:LAN_X, x_header:LAN_X_SET_LOCO_FUNC, argc:3, '
                          'argv_builder:argv_set_mpu_drive, data_format:>BHB, report_type:MPUConfigurationReport}',
