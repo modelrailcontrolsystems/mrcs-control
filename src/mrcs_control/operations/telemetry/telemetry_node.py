@@ -17,7 +17,7 @@ from mrcs_control.equipment.turnout.persistent_turnout_status import PersistentT
 from mrcs_control.messaging.mq_topology import MQTopology
 from mrcs_control.operations.async_messaging_node import AsyncSubscriberNode
 from mrcs_control.operations.motive_power_unit.mpu_node import MPUNode
-from mrcs_control.operations.telemetry.telementry_node_identity import TelemetryNodeSerial
+from mrcs_control.operations.telemetry.telemetry_node_identity import TelemetryNodeSerial
 from mrcs_control.operations.track.track_node import TrackNode
 from mrcs_core.data.json import JSONable
 from mrcs_core.equipment.block.block_status import BlockStatus
