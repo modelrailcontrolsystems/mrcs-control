@@ -17,7 +17,7 @@ https://gitlab.com/z21-fpm/z21_python
 """
 
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
-from mrcs_core.navigation.orientation import Orientation
+from mrcs_core.navigation.navigation import Orientation
 
 
 # --------------------------------------------------------------------------------------------------------------------

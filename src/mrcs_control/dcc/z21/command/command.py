@@ -21,7 +21,7 @@ from mrcs_core.data.json import JSONable
 from mrcs_core.equipment.control_router.control_router_subscription import ControlRouterSubscription
 from mrcs_core.equipment.track.track_enums import TrackMode
 from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
-from mrcs_core.navigation.direction import Direction
+from mrcs_core.navigation.navigation import Direction
 
 
 # --------------------------------------------------------------------------------------------------------------------

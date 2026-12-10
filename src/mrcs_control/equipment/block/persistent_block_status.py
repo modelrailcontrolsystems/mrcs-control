@@ -35,7 +35,7 @@ from mrcs_core.equipment.block.block_enums import BlockVoltage
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
 from mrcs_core.equipment.block.block_status import BlockStatus
 from mrcs_core.equipment.turnout.turnout_status import TurnoutStatus
-from mrcs_core.navigation.heading import Heading
+from mrcs_core.navigation.navigation import Heading
 
 
 # --------------------------------------------------------------------------------------------------------------------

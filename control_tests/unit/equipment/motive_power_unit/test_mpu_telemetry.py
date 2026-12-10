@@ -14,7 +14,7 @@ import unittest
 from mrcs_control.equipment.motive_power_unit.persistent_mpu_telemetry import PersistentMPUTelemetry
 from mrcs_control.test.db_test_case import DbTestCase
 from mrcs_core.equipment.motive_power_unit.mpu_telemetry import MPUTelemetry
-from mrcs_core.navigation.heading import Heading
+from mrcs_core.navigation.navigation import Heading
 
 
 # --------------------------------------------------------------------------------------------------------------------
