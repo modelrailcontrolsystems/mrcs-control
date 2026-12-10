@@ -13,7 +13,7 @@ from mrcs_control.dcc.z21.command.command import Command, XCommand
 from mrcs_core.cli.args.common_args import CommonArgs
 from mrcs_core.equipment.track.track_enums import TrackMode
 from mrcs_core.equipment.turnout.turnout_enums import TurnoutPosition
-from mrcs_core.navigation.direction import Direction
+from mrcs_core.navigation.navigation import Direction
 
 
 # --------------------------------------------------------------------------------------------------------------------

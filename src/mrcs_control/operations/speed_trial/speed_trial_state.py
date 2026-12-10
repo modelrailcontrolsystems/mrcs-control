@@ -9,7 +9,7 @@ The augmented states of a single speed trial journey
 from enum import StrEnum, unique
 
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
-from mrcs_core.navigation.direction import Direction
+from mrcs_core.navigation.navigation import Direction
 from mrcs_core.operations.speed.speed_log import SpeedLog
 from mrcs_core.operations.state_machine import StateMachine
 

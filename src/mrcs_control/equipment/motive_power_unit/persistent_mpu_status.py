@@ -23,7 +23,7 @@ from mrcs_control.data.persistence import PersistentObject
 from mrcs_control.equipment.motive_power_unit.mpu_status_persistence import MPUStatusPersistence
 from mrcs_core.equipment.motive_power_unit.mpu_functions import MPUFunctions
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
-from mrcs_core.navigation.direction import Direction
+from mrcs_core.navigation.navigation import Direction
 
 
 # --------------------------------------------------------------------------------------------------------------------

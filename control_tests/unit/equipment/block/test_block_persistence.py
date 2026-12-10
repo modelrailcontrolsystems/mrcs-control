@@ -22,8 +22,7 @@ from mrcs_core.equipment.block.block_occupant import BlockOccupant
 from mrcs_core.equipment.block.block_report import BlockOccupancyReport, BlockVoltageReport
 from mrcs_core.equipment.block.block_status import BlockStatus
 from mrcs_core.layout.layout import Layout
-from mrcs_core.navigation.heading import Heading
-from mrcs_core.navigation.orientation import Orientation
+from mrcs_core.navigation.navigation import Heading, Orientation
 
 
 # --------------------------------------------------------------------------------------------------------------------

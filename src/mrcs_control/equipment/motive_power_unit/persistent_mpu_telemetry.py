@@ -11,7 +11,7 @@ from typing import Self
 from mrcs_control.data.persistence import PersistentObject
 from mrcs_control.equipment.motive_power_unit.mpu_telemetry_persistence import MPUTelemetryPersistence
 from mrcs_core.equipment.motive_power_unit.mpu_telemetry import MPUTelemetry
-from mrcs_core.navigation.heading import Heading
+from mrcs_core.navigation.navigation import Heading
 
 
 # --------------------------------------------------------------------------------------------------------------------

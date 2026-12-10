@@ -20,7 +20,7 @@ from mrcs_core.layout.layout import Layout
 from mrcs_core.layout.route.route import Route
 from mrcs_core.layout.segment.segment_location import SegmentLocation
 from mrcs_core.messaging.message import Message
-from mrcs_core.navigation.direction import Direction
+from mrcs_core.navigation.navigation import Direction
 from mrcs_core.operations.node_topology import NodeTopology
 from mrcs_core.operations.speed.speed_run import SpeedRun
 from mrcs_core.operations.speed.speed_trial import SpeedTrial

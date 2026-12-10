@@ -16,7 +16,7 @@ from typing import Self
 from mrcs_control.data.persistence import PersistentObject
 from mrcs_control.equipment.block.block_persistence import BlockPersistence
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
-from mrcs_core.navigation.orientation import Orientation
+from mrcs_core.navigation.navigation import Orientation
 
 
 # --------------------------------------------------------------------------------------------------------------------
