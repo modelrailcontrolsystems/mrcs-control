@@ -13,11 +13,10 @@ Test with:
 mrcs_control_subscriber -v -s TRK.*.2
 """
 
-import time
 from collections.abc import Callable
 
 from mrcs_control.db.db_client import DbClient
-from mrcs_control.dcc.z21.command.command import Command
+from mrcs_control.dcc.z21.command.command import Command, XCommand
 from mrcs_control.equipment.block.persistent_block_status import PersistentBlockStatus
 from mrcs_control.equipment.track.persistent_track import PersistentTrack
 from mrcs_control.equipment.turnout.persistent_turnout_status import PersistentTurnoutStatus
@@ -25,17 +24,16 @@ from mrcs_control.messaging.mq_topology import MQTopology
 from mrcs_control.operations.alert.alert_node import AlertNode
 from mrcs_control.operations.async_messaging_node import AsyncSubscriberNode
 from mrcs_control.operations.control_router.control_router_node import ControlRouterNode
-from mrcs_control.operations.track.track_node_identity import TrackNodeCommand, TrackNodeSerial
+from mrcs_control.operations.track.track_message_handler import TrackMessageHandler
+from mrcs_control.operations.track.track_node_identity import TrackNodeSerial
 from mrcs_core.data.json import JSONable
 from mrcs_core.equipment.alert.alert import Alert
-from mrcs_core.equipment.alert.alert_enums import Impact, Severity, Subject
-from mrcs_core.equipment.block.block_report import BlockOccupancyReport, BlockVoltageReport
 from mrcs_core.equipment.block.block_status import BlockStatus
 from mrcs_core.equipment.equipment_enums import CRT, EquipmentType
 from mrcs_core.equipment.equipment_identity import EquipmentFilter, EquipmentIdentifier
 from mrcs_core.equipment.track.track_enums import TrackMode
 from mrcs_core.equipment.track.track_report import TrackReport
-from mrcs_core.equipment.turnout.turnout_report import TurnoutReport
+from mrcs_core.equipment.turnout.turnout_status import TurnoutStatus
 from mrcs_core.layout.block.block_abstract import BlockAbstract
 from mrcs_core.layout.segment.turnout_abstract import TurnoutAbstract
 from mrcs_core.messaging.message import Message
@@ -59,7 +57,7 @@ class TrackNode(AsyncSubscriberNode):
 
     @classmethod
     def broadcast_id(cls) -> EquipmentIdentifier:
-        return EquipmentIdentifier(EquipmentType.TRK, None, TrackNodeSerial.BLOCK_STATUS)
+        return EquipmentIdentifier(EquipmentType.TRK, None, TrackNodeSerial.TRACK_STATUS)
 
 
     @classmethod
@@ -106,13 +104,13 @@ class TrackNode(AsyncSubscriberNode):
         super().__init__(ops, MQTopology.SINGLE_PROCESS)
 
         self.__on_message = on_message
-        self.__message_received_timestamp = time.time()
+        self.__handler = TrackMessageHandler(self.publish_update_message, self.publish_alert_message)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
     def handle_startup(self):
-        self.__publish_startup_message()
+        self.__publish_startup_messages()
         self.logger.info('ready')
 
 
@@ -121,88 +119,44 @@ class TrackNode(AsyncSubscriberNode):
 
         try:
             if message.routing_key.target == self.id():
-                self.__handle_command_message(message)
+                self.logger.info(f'received command:{message.body}')
+                # TODO: act on commands
+                return
 
-            else:
-                self.__handle_control_router_message(message)
+            self.handler.handle_control_router_message(message)
+
+            if self.on_message:
+                # noinspection calling-non-callable
+                self.on_message(message)
 
         except Exception as exc:
             self.logger.warning(f'handle_message:{type(exc).__name__}:{exc} on:{message}')
 
 
-    def __handle_command_message(self, message: Message):
-        self.logger.debug(f'handle_command_message:{message}')
-
-        if message.body == TrackNodeCommand.FIND_ALL_TURNOUTS:
-            self.__publish_find_turnouts_message(message.routing_key.source)
-
-        else:
-            self.logger.warning(f'upsupported message:{message}')
-
-
-    def __handle_control_router_message(self, message: Message):
-        self.logger.debug(f'handle_control_router_message:{message}')
-
-        body_type = message.body.get('type')
-
-        if body_type == BlockOccupancyReport.type_name():
-            report = BlockOccupancyReport.construct_from_jdict(message.body)
-
-            if report.is_empty_tail:
-                return
-
-            reset_occupants = report.occupant_group == 1
-            status = PersistentBlockStatus.update_from_block_occupancy_report(report, reset_occupants)
-            self.__publish_update_message(status)
-
-        elif body_type == TrackReport.type_name():
-            report = PersistentTrack.construct_from_jdict(message.body)
-            report.save(Host)
-
-            if report.mode == TrackMode.SHORT_CIRCUIT:
-                alert = Alert.construct(Severity.HIGH, Impact.GLOBAL, Subject.TRACK, TrackMode.SHORT_CIRCUIT.name)
-                self.__publish_alert_message(alert)
-
-        elif body_type == BlockVoltageReport.type_name():
-            report = BlockVoltageReport.construct_from_jdict(message.body)
-            PersistentBlockStatus.update_from_voltage(report)
-
-        elif body_type == TurnoutReport.type_name():
-            report = TurnoutReport.construct_from_jdict(message.body)
-            PersistentTurnoutStatus.update_from_turnout_report(report)
-
-        else:
-            self.logger.warning(f'upsupported message:{message}')
-
-        if self.on_message:
-            # noinspection calling-non-callable
-            self.on_message(message)
-
-
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __publish_startup_message(self):
-        self.logger.debug('publish_startup_message')
+    def __publish_startup_messages(self):
+        self.logger.debug('publish_startup_messages')
+
+        message = Message(self.control_routing_key(), XCommand.lan_x_track_power(TrackMode.COMMAND_ENQUIRE))
+        self.async_loop.create_task(self.publish(message))
+
+        for turnout in PersistentTurnoutStatus.find_all():
+            message = Message(self.broadcast_routing_key(), turnout)
+            self.async_loop.create_task(self.publish(message))
 
         message = Message(self.control_routing_key(), Command.lan_can_detector())
         self.async_loop.create_task(self.publish(message))
 
 
-    def __publish_update_message(self, status: BlockStatus):
+    def publish_update_message(self, status: BlockStatus | TrackReport | TurnoutStatus):
         self.logger.debug('publish_update_message')
 
         message = Message(self.broadcast_routing_key(), status)
         self.async_loop.create_task(self.publish(message))
 
 
-    def __publish_find_turnouts_message(self, client: EquipmentIdentifier):
-        self.logger.debug('publish_find_turnouts_message')
-
-        message = Message(PublicationRoutingKey(self.id(), client), PersistentTurnoutStatus.find_all())
-        self.async_loop.create_task(self.publish(message))
-
-
-    def __publish_alert_message(self, alert: Alert):
+    def publish_alert_message(self, alert: Alert):
         self.logger.debug('publish_alert_message')
 
         message = Message(self.alert_routing_key(), alert)
@@ -249,6 +203,11 @@ class TrackNode(AsyncSubscriberNode):
     @property
     def on_message(self):
         return self.__on_message
+
+
+    @property
+    def handler(self):
+        return self.__handler
 
 
     # ----------------------------------------------------------------------------------------------------------------
