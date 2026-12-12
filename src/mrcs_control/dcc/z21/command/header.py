@@ -110,7 +110,7 @@ class XHeader(JSONable, IntEnum, metaclass=ABCMetaEnum):
 
     LAN_X_UNKNOWN = 0x00
 
-    LAN_X_SET_TRACK_POWER = 0x21
+    LAN_X_TRACK_POWER = 0x21
     LAN_X_DCC_READ_REGISTER = 0x22
     LAN_X_CV_READ = 0x23
     LAN_X_CV_WRITE = 0x24

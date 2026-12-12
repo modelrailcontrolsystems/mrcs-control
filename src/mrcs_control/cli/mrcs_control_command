@@ -74,7 +74,7 @@ def on_message(message):
 
 def power_message():
     if args.command and args.command.x_header in [XHeader.LAN_X_CV_READ, XHeader.LAN_X_CV_WRITE]:
-        return Message(publication_routing_key, XCommand.lan_x_set_track_power(TrackMode.COMMAND_POWER_ON))
+        return Message(publication_routing_key, XCommand.lan_x_track_power(TrackMode.COMMAND_POWER_ON))
 
     return None
 

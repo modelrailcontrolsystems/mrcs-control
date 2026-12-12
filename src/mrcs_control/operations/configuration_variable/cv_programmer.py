@@ -100,7 +100,7 @@ class CVProgrammer(object):
 
 
     def __power_on_message(self):
-        return Message(self.publication_routing_key, XCommand.lan_x_set_track_power(TrackMode.COMMAND_POWER_ON))
+        return Message(self.publication_routing_key, XCommand.lan_x_track_power(TrackMode.COMMAND_POWER_ON))
 
 
     # ----------------------------------------------------------------------------------------------------------------

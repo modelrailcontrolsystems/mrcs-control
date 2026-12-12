@@ -29,7 +29,8 @@ class CommandGroup(CommonArgs, ABC):
 
         group = self._parser.add_mutually_exclusive_group(required=False)
         group.add_argument('-rs', '--router-state', action='store_true', help='get control router state')
-        group.add_argument('-tp', '--track-power', action='store', type=int, choices=[0, 1], help='set track power')
+        group.add_argument('-tp', '--track-power', action='store', type=str, choices=['0', '1', '?'],
+                           help='set or find track power')
         group.add_argument('-cd', '--can-detectors', action='store_true', help='get detector reports')
         group.add_argument('-st', '--set-turnout', action=TurnoutAction, nargs=2, metavar=('ADDR', 'POS'),
                            help='set turnout ADDR POS')
@@ -60,8 +61,14 @@ class CommandGroup(CommonArgs, ABC):
             return Command.lan_system_get_data()
 
         if self.track_power is not None:
-            mode = TrackMode.COMMAND_POWER_ON if self.track_power else TrackMode.COMMAND_POWER_OFF
-            return XCommand.lan_x_set_track_power(mode)
+            if self.track_power == '0':
+                mode = TrackMode.COMMAND_POWER_OFF
+            elif self.track_power == '1':
+                mode = TrackMode.COMMAND_POWER_ON
+            else:
+                mode = TrackMode.COMMAND_ENQUIRE
+
+            return XCommand.lan_x_track_power(mode)
 
         if self.can_detectors:
             return Command.lan_can_detector()
@@ -103,7 +110,7 @@ class CommandGroup(CommonArgs, ABC):
 
     @property
     def track_power(self):
-        return None if self._args.track_power is None else self._args.track_power == 1
+        return self._args.track_power
 
 
     @property
