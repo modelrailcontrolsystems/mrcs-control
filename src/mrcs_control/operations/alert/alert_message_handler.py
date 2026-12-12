@@ -3,13 +3,7 @@ Created on 15 Nov 2026
 
 @author: Bruno Beloff (bbeloff@me.com)
 
-A service that manages alert messages
-
-Test with:
-mrcs_control_publisher -v -r ALR.*.1 -m '{"type": "Alert", "id": null, "severity": "HIGH", "impact": "GLOBAL", \
-"subject": "TRACK", "text": "short happened", "raised": "2026-11-15T08:43:56.970+00:00", "resolved": null}'
-
-mrcs_control_subscriber -v -s ALR.*.002
+A helper class for managing alert messages
 """
 
 from mrcs_control.equipment.alert.persistent_alert import PersistentAlert
@@ -25,7 +19,7 @@ from mrcs_core.operations.node_command import CommandException
 
 class AlertMessageHandler(object):
     """
-    a service that manages alert messages
+    a helper class for managing alert messages
     """
 
 

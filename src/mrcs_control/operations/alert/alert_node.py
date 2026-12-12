@@ -99,7 +99,7 @@ class AlertNode(AsyncSubscriberNode):
                 alert = AlertMessageHandler.handle_alert(message)
                 self.__publish_unresolved_message(alert)
 
-            if self.on_message is not None:
+            if self.on_message:
                 # noinspection calling-non-callable
                 self.on_message(message)
 
