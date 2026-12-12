@@ -20,7 +20,7 @@ https://gitlab.com/z21-fpm/z21_python
 
 from mrcs_control.dcc.z21.command.dataset import Dataset
 from mrcs_core.equipment.error.invalid_request_report import InvalidRequestReport
-from mrcs_core.equipment.track.track_enums import TrackMode
+from mrcs_core.equipment.track.track_enums import LanXTrackMode, TrackMode
 from mrcs_core.equipment.track.track_report import TrackReport
 
 
@@ -37,13 +37,15 @@ class TrackReportBuilder(object):
     def construct_from_dataset(cls, dataset: Dataset) -> TrackReport | InvalidRequestReport:
         data = dataset.data
 
-        if len(data) != 1:
-            raise ValueError(f'data requires 1 byte, got {data.hex(" ")}')
+        if len(data) > 2:
+            raise ValueError(f'data requires 1 or 2 bytes, got {data.hex(" ")}')
+
+        datum = data[0] if len(data) == 1 else data[1]
 
         try:
-            mode = TrackMode(data[0])
+            mode = TrackMode(datum) if len(data) == 1 else LanXTrackMode(datum).as_track_mode()
         except ValueError:
-            report = InvalidRequestReport(data[0])
+            report = InvalidRequestReport(datum)
             return report
 
         return TrackReport(mode)
