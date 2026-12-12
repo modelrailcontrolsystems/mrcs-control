@@ -144,7 +144,7 @@ class XCommandMetadata(CommandMetadata):
             XHeader.LAN_X_GET_LOCO: cls(XHeader.LAN_X_GET_LOCO, 1, cls.argv_get_mpu, '>BH', MPUConfigurationReport),
             XHeader.LAN_X_SET_LOCO_DRIVE: cls(XHeader.LAN_X_SET_LOCO_FUNC, 3, cls.argv_set_mpu_drive, '>BHB',
                                               MPUConfigurationReport),
-            XHeader.LAN_X_SET_TRACK_POWER: cls(XHeader.LAN_X_SET_TRACK_POWER, 1, cls.argv_std, 'B', TrackReport),
+            XHeader.LAN_X_TRACK_POWER: cls(XHeader.LAN_X_TRACK_POWER, 1, cls.argv_std, 'B', TrackReport),
             XHeader.LAN_X_SET_TURNOUT: cls(XHeader.LAN_X_SET_TURNOUT, 2, cls.argv_turnout, '>HB', TurnoutReport),
         }
 

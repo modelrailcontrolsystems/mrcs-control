@@ -177,8 +177,8 @@ class XCommand(Command):
 
 
     @classmethod
-    def lan_x_set_track_power(cls, mode: TrackMode) -> Self:
-        return cls.construct_x(XHeader.LAN_X_SET_TRACK_POWER, mode)
+    def lan_x_track_power(cls, mode: TrackMode) -> Self:
+        return cls.construct_x(XHeader.LAN_X_TRACK_POWER, mode)
 
 
     @classmethod

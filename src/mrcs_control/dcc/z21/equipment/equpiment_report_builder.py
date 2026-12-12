@@ -41,6 +41,7 @@ class EquipmentReportBuilder(object):
     }
 
     __X_HEADER_MAPPING = {
+        XHeader.LAN_X_STATUS_CHANGED: TrackReportBuilder,
         XHeader.LAN_X_BC_TRACK_POWER: TrackReportBuilder,
         XHeader.LAN_X_CV_RESULT: CVReportBuilder,
         XHeader.LAN_X_LOCO_INFO: MPUConfigurationReportBuilder,

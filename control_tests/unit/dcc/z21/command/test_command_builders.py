@@ -46,8 +46,8 @@ class TestCommandBuilders(MRCSTestCase):
     # ----------------------------------------------------------------------------------------------------------------
 
     def test_lan_x_set_track_power(self):
-        obj1 = XCommand.lan_x_set_track_power(TrackMode.COMMAND_POWER_ON)
-        self.assertEqual('XCommand:{header:LAN_X, x_header:LAN_X_SET_TRACK_POWER, argv:[COMMAND_POWER_ON{0x81}]}',
+        obj1 = XCommand.lan_x_track_power(TrackMode.COMMAND_POWER_ON)
+        self.assertEqual('XCommand:{header:LAN_X, x_header:LAN_X_TRACK_POWER, argv:[COMMAND_POWER_ON{0x81}]}',
                          str(obj1))
 
 

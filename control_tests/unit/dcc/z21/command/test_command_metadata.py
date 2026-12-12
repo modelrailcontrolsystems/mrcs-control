@@ -42,8 +42,8 @@ class TestCommandMetadata(MRCSTestCase):
 
 
     def test_x_found(self):
-        obj1 = XCommandMetadata.find_x(XHeader.LAN_X_SET_TRACK_POWER)
-        self.assertEqual('XCommandMetadata:{header:LAN_X, x_header:LAN_X_SET_TRACK_POWER, argc:1, '
+        obj1 = XCommandMetadata.find_x(XHeader.LAN_X_TRACK_POWER)
+        self.assertEqual('XCommandMetadata:{header:LAN_X, x_header:LAN_X_TRACK_POWER, argc:1, '
                          'argv_builder:argv_std, data_format:B, report_type:TrackReport}', str(obj1))
 
 
