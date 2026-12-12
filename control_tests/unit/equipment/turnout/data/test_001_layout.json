@@ -1,6 +1,6 @@
 {
-  "label": "TESTLAY001",
-  "description": "MRCS test layout v1",
+  "label": "LAY001",
+  "description": "MRCS shelf layout v1",
   "gauge": "N",
   "blocks": [
     {
@@ -333,7 +333,7 @@
           },
           "down-link": {
             "type": "Fixed",
-            "next": "BS06.TW01"
+            "next": "BN06.TW02"
           }
         }
       ]
