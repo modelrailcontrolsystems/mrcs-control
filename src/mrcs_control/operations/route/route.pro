@@ -10,6 +10,19 @@ add_conf(Turnout-NewPos, ConfIn, _) :-
 
 add_conf(Conf, ConfIn, [Conf | ConfIn]). % Dynamically add Conf if missing
 
+
+% ---------------------------------------------------------------------------------------------------------------------
+
+% route_to_next_block/5: Next is the Block-Segment location entered on leaving block Start with Heading
+%                         Start is a block label - the segment within Start is not significant
+%                         Turnouts are assumed to be adjacent to block boundaries,
+%                         so the exit link carries any constraints
+
+route_to_next_block(Start, NextBlock-NextSegment, Heading, ConfIn, ConfOut) :-
+    link(Start-_, NextBlock-NextSegment, _, Heading, ConfIn, ConfOut),
+    NextBlock \== Start.
+
+
 % ---------------------------------------------------------------------------------------------------------------------
 
 % route/7: public entry point - waypoint lengths are measured from the start of the route
@@ -25,7 +38,7 @@ route(Start, End, TotalLength, Heading, Route, ConfIn, ConfOut) :-
 route(Start, Start, Offset, _, TotalLength, unassigned, [Start-Offset], Conf, Conf) :-
     segment(Start, TotalLength).
 
-route(Start, End, Offset, Visited, TotalLength, Heading, [Start-Offset, [End, WaypointLength]], ConfIn, ConfOut) :-
+route(Start, End, Offset, Visited, TotalLength, Heading, [Start-Offset, End-WaypointLength], ConfIn, ConfOut) :-
     link(Start, End, LinkLength, Heading, ConfIn, ConfOut),
     \+ memberchk(End, Visited),
     segment(Start, StartLength), segment(End, EndLength),
