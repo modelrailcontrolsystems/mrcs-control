@@ -15,9 +15,11 @@ from mrcs_core.equipment.turnout.turnout_configuration import TurnoutConfigurati
 from mrcs_core.equipment.turnout.turnout_status import TurnoutStatus
 from mrcs_core.layout.layout import Layout
 from mrcs_core.layout.route.route import Route
+from mrcs_core.layout.route.route_to_next import RouteToNext
 from mrcs_core.layout.segment.prolog_link import PrologLink
 from mrcs_core.layout.segment.prolog_segment import PrologSegment
 from mrcs_core.layout.segment.segment_location import SegmentLocation
+from mrcs_core.navigation.navigation import Heading
 from mrcs_core.sys.logging import Logging
 
 
@@ -84,6 +86,28 @@ class RoutePlanner(object):
             return min(self.routes(start, end))
         except ValueError:
             return None
+
+
+    def routes_to_next_block(self, this_block_label: str, heading: Heading,
+                             *turnouts: TurnoutStatus) -> list[RouteToNext]:
+        if not self.initialised:
+            raise RuntimeError('initialise before invoking routes_to_next_block')
+
+        if not heading.is_assigned():
+            raise ValueError(f'Cannot determine next block when heading is {heading.name}.')
+
+        conf_in = TurnoutConfiguration.construct_from_turnouts(*turnouts)
+        params = {'Start': this_block_label.lower(), 'H': heading.as_prolog(), 'ConfIn': conf_in.as_prolog()}
+
+        # janus omits input bindings from its results - Heading is bound in the query so that RouteToNext can read it
+        query = janus.query('Heading = H, route_to_next_block(Start, Next, Heading, ConfIn, ConfOut)', params)
+
+        try:
+            routes = [RouteToNext.construct_from_prolog(pdict) for pdict in query]
+        finally:
+            query.close()
+
+        return routes
 
 
     # ----------------------------------------------------------------------------------------------------------------
