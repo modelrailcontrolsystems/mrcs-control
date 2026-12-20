@@ -45,7 +45,7 @@ class AlertNode(AsyncSubscriberNode):
 
     @classmethod
     def broadcast_id(cls) -> EquipmentIdentifier:
-        return EquipmentIdentifier(EquipmentType.ALR, None, AlertNodeSerial.UNRESOLVED)
+        return EquipmentIdentifier(EquipmentType.ALR, None, AlertNodeSerial.BROADCAST)
 
 
     @classmethod
