@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+
+"""
+Created on 17 Dec 2026
+
+@author: Bruno Beloff (bbeloff@me.com)
+
+source repo: mrcs_control
+
+DESCRIPTION
+A service that monitors the speed, heading and location of MPUs
+
+A --drain function is available - this drains the queue used by mrcs_control_telemetry_service before any other
+functions are invoked. The function is useful if problematic messages have been published to the queue.
+
+SYNOPSIS
+mrcs_control_telemetry_service [-h] [-i INDENT] [-v] [--version] [-t] [-d] [-c] (-l | -r)
+
+EXAMPLES
+mrcs_control_telemetry_service -v -i4 -l
+mrcs_control_telemetry_service -v -r -d
+
+SEE ALSO
+mrcs_control_telemetry_client
+"""
+
+import sys
+
+from mrcs_control.cli.args.telemetry_service_args import TelemetryServiceArgs
+from mrcs_control.operations.telemetry.telemetry_node import TelemetryNode
+from mrcs_core.data.json import JSONify
+from mrcs_core.inventory.inventory_conf import InventoryConf
+from mrcs_core.layout.layout_conf import LayoutConf
+from mrcs_core.sys.host import Host
+from mrcs_core.sys.logging import Logging
+
+
+# --------------------------------------------------------------------------------------------------------------------
+
+def on_message(message):
+    print(JSONify.dumps(message, indent=args.indent))
+
+
+# --------------------------------------------------------------------------------------------------------------------
+
+if __name__ == '__main__':
+
+    node = None
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    args = TelemetryServiceArgs('a service that monitors the speed, heading and location of MPUs')
+
+    Logging.config('mrcs_control_telemetry_service', verbose=args.verbose)  # verbose=args.verbose / level=logging.DEBUG
+    logger = Logging.getLogger()
+    logger.info(f'args: {args}')
+    logger.info(f'mode: {args.mode.value}')
+
+    message_handler = on_message if args.verbose else None
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    try:
+        layout = LayoutConf.load_selected_layout(Host)
+    except Exception as exc:
+        logger.error(f'Error in layout component: {exc}.')
+        exit(1)
+
+    if layout is None:
+        logger.error(f'No layout is selected. Use mrcs_control_layout --set-selected-layout to set one.')
+        exit(1)
+
+    logger.info(f'layout: {layout.description}')
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    try:
+        inventory = InventoryConf.load_selected_inventory(Host)
+    except Exception as exc:
+        logger.error(f'Error in inventory component: {exc}.')
+        exit(1)
+
+    if inventory is None:
+        logger.error(f'No inventory is selected. Use mrcs_control_inventory --set-selected-inventory to set one.')
+        exit(1)
+
+    logger.info(f'inventory: {inventory.description}')
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    try:
+        node = TelemetryNode(args.mode.value, layout, inventory, on_message=message_handler)
+
+        if args.clean:
+            node.clean()
+
+        if args.list:
+            telemetry = node.find_all_telemetry()
+            print(JSONify.dumps(telemetry, indent=args.indent))
+
+        if args.drain:
+            purged_count = node.drain()
+            if purged_count is not None:
+                logger.info(f'drained message count: {purged_count}')
+
+        if args.run:
+            node.run()
+
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    except KeyboardInterrupt:
+        pass
+
+    finally:
+        if args.run:
+            print(file=sys.stderr)
+
+        if node is not None:
+            node.close()

@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+
+"""
+Created on 18 Dec 2026
+
+@author: Bruno Beloff (bbeloff@me.com)
+
+source repo: mrcs_control
+
+DESCRIPTION
+A tool for monitoring the telemetry service.
+Note that in --monitor mode the utility runs until it receives a SIGINT.
+
+SYNOPSIS
+mrcs_control_telemetry_client [-h] [-i INDENT] [-v] [--version] [-t] [-m] [-p MPU BLOCK OFFSET | -l]
+
+EXAMPLES
+mrcs_control_telemetry_client -v -i4 -l
+
+SEE ALSO
+mrcs_control_telemetry_service
+"""
+
+import sys
+
+from pika.exceptions import AMQPError
+
+from mrcs_control.cli.args.telemetry_client_args import TelemetryClientArgs
+from mrcs_control.cli.internal.topic_subscriber_node import TopicSubscriberNode
+from mrcs_control.operations.telemetry.telemetry_node import TelemetryNode
+from mrcs_control.operations.telemetry.telemetry_node_identity import TelemetryNodeSerial
+from mrcs_core.data.json import JSONify
+from mrcs_core.equipment.equipment_enums import CLU, EquipmentType
+from mrcs_core.equipment.equipment_identity import EquipmentFilter, EquipmentIdentifier
+from mrcs_core.messaging.message import Message
+from mrcs_core.messaging.routing_key import PublicationRoutingKey, SubscriptionRoutingKey
+from mrcs_core.operations.telemetry.telemetry_response import TelemetryResponse
+from mrcs_core.sys.logging import Logging
+
+
+# --------------------------------------------------------------------------------------------------------------------
+
+async def on_message(message: Message):
+    if message.routing_key.source.serial_number == TelemetryNodeSerial.BROADCAST:
+        await __on_broadcast_message(message)
+        return
+
+    if message.routing_key.source.serial_number == TelemetryNodeSerial.COMMAND:
+        __on_response_message(message)
+        return
+
+    logger.warning(f'unsupported source:{message.routing_key.source}')
+    exit(1)
+
+
+async def __on_broadcast_message(message: Message):
+    if not args.monitor:
+        return
+
+    print(JSONify.dumps(message.body, indent=args.indent))
+
+
+def __on_response_message(message: Message):
+    if message.origin not in pending_interactions:
+        return
+
+    pending_interactions.discard(message.origin)
+
+    response = TelemetryResponse.construct_from_jdict(message.body)
+
+    if response.is_NACK():
+        logger.warning(response.error)
+
+    if response.payload is not None:
+        print(JSONify.dumps(response.payload, indent=args.indent))
+
+    if not args.monitor:
+        exit(0)
+
+
+# --------------------------------------------------------------------------------------------------------------------
+
+if __name__ == '__main__':
+
+    node = None
+    pending_interactions: set[str] = set()
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    args = TelemetryClientArgs('a tool for monitoring the telemetry service')
+
+    Logging.config('mrcs_control_telemetry_client', verbose=args.verbose)  # verbose=args.verbose / level=logging.DEBUG
+    logger = Logging.getLogger()
+    logger.info(f'args: {args}')
+    logger.info(f'mode: {args.mode.value}')
+
+    this_id = EquipmentIdentifier(EquipmentType.CLU, None, CLU.TELEMETRY)
+    publication_routing_key = PublicationRoutingKey(this_id, TelemetryNode.command_id())
+
+    subscriptions = [
+        SubscriptionRoutingKey(TelemetryNode.broadcast_id(), EquipmentFilter.any()),
+        SubscriptionRoutingKey(TelemetryNode.command_id(), EquipmentFilter.any()),
+    ]
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    try:
+        TopicSubscriberNode.set_id(this_id)
+        TopicSubscriberNode.set_subscription_routing_keys(*subscriptions)
+
+        node = TopicSubscriberNode.construct_node(args.mode.value, on_message)
+
+        if args.has_command:
+            command_message = Message(publication_routing_key, args.command)
+            pending_interactions.add(command_message.origin)
+        else:
+            command_message = None
+
+        node.run(initial_publication=command_message)
+
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    except AMQPError as exc:
+        logger.error(exc)
+        exit(1)
+
+    except KeyboardInterrupt:
+        print(file=sys.stderr)
+
+    finally:
+        if node is not None:
+            node.close()
