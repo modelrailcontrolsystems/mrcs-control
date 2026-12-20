@@ -108,11 +108,11 @@ class SpeedTrialState(StateMachine[Node]):
 
     def go_TRIAL_ENDED(self) -> None:
         self._go(Node.TRIAL_ENDED)
+        self.speed_log.mark(self.latest_mpu_status)
 
 
     def go_STOPPING(self) -> None:
         self._go(Node.STOPPING)
-        self.speed_log.mark(self.latest_mpu_status)
 
 
     def go_STOPPED(self) -> None:
