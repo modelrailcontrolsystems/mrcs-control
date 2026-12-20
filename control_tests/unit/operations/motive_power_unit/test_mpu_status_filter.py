@@ -53,7 +53,7 @@ class TestMPUStatusFilter(MRCSTestCase):
         result = obj1.has_changed(self.__sample_status_mpu_1_1())
         self.assertTrue(result)
         self.assertEqual('MPUStatusFilter:{statuses:{A: MPUStatus:{label:A, mpu_address:1, functions:+, '
-                         'throttle:0, reported_speed:0, actual_speed:0.0, direction:FORWARD{0}}}}', str(obj1))
+                         'throttle:0, reported_speed:0, world_kph_speed:0.0, direction:FORWARD{0}}}}', str(obj1))
 
 
     def test_empty_no_change(self):
@@ -62,7 +62,7 @@ class TestMPUStatusFilter(MRCSTestCase):
         result = obj1.has_changed(self.__sample_status_mpu_1_1())
         self.assertFalse(result)
         self.assertEqual('MPUStatusFilter:{statuses:{A: MPUStatus:{label:A, mpu_address:1, functions:+, '
-                         'throttle:0, reported_speed:0, actual_speed:0.0, direction:FORWARD{0}}}}', str(obj1))
+                         'throttle:0, reported_speed:0, world_kph_speed:0.0, direction:FORWARD{0}}}}', str(obj1))
 
 
     def test_empty_change(self):
@@ -71,7 +71,7 @@ class TestMPUStatusFilter(MRCSTestCase):
         result = obj1.has_changed(self.__sample_status_mpu_1_2())
         self.assertTrue(result)
         self.assertEqual('MPUStatusFilter:{statuses:{A: MPUStatus:{label:A, mpu_address:1, functions:+, '
-                         'throttle:0, reported_speed:10, actual_speed:5.5, direction:FORWARD{0}}}}', str(obj1))
+                         'throttle:0, reported_speed:10, world_kph_speed:5.5, direction:FORWARD{0}}}}', str(obj1))
 
 
     def test_different_empty(self):
@@ -80,9 +80,9 @@ class TestMPUStatusFilter(MRCSTestCase):
         result = obj1.has_changed(self.__sample_status_mpu_2_1())
         self.assertTrue(result)
         self.assertEqual('MPUStatusFilter:{statuses:{A: MPUStatus:{label:A, mpu_address:1, functions:+, '
-                         'throttle:0, reported_speed:0, actual_speed:0.0, direction:FORWARD{0}}, B: '
+                         'throttle:0, reported_speed:0, world_kph_speed:0.0, direction:FORWARD{0}}, B: '
                          'MPUStatus:{label:B, mpu_address:2, functions:+, throttle:0, reported_speed:0, '
-                         'actual_speed:0.0, direction:FORWARD{0}}}}', str(obj1))
+                         'world_kph_speed:0.0, direction:FORWARD{0}}}}', str(obj1))
 
 
     def test_different_no_change(self):
@@ -92,9 +92,9 @@ class TestMPUStatusFilter(MRCSTestCase):
         result = obj1.has_changed(self.__sample_status_mpu_2_1())
         self.assertFalse(result)
         self.assertEqual('MPUStatusFilter:{statuses:{A: MPUStatus:{label:A, mpu_address:1, functions:+, '
-                         'throttle:0, reported_speed:0, actual_speed:0.0, direction:FORWARD{0}}, B: '
+                         'throttle:0, reported_speed:0, world_kph_speed:0.0, direction:FORWARD{0}}, B: '
                          'MPUStatus:{label:B, mpu_address:2, functions:+, throttle:0, reported_speed:0, '
-                         'actual_speed:0.0, direction:FORWARD{0}}}}', str(obj1))
+                         'world_kph_speed:0.0, direction:FORWARD{0}}}}', str(obj1))
 
 
     def test_different_change(self):
@@ -104,9 +104,9 @@ class TestMPUStatusFilter(MRCSTestCase):
         result = obj1.has_changed(self.__sample_status_mpu_2_2())
         self.assertTrue(result)
         self.assertEqual('MPUStatusFilter:{statuses:{A: MPUStatus:{label:A, mpu_address:1, functions:+, '
-                         'throttle:0, reported_speed:0, actual_speed:0.0, direction:FORWARD{0}}, B: '
+                         'throttle:0, reported_speed:0, world_kph_speed:0.0, direction:FORWARD{0}}, B: '
                          'MPUStatus:{label:B, mpu_address:2, functions:+, throttle:0, reported_speed:10, '
-                         'actual_speed:5.5, direction:FORWARD{0}}}}', str(obj1))
+                         'world_kph_speed:5.5, direction:FORWARD{0}}}}', str(obj1))
 
 
 # --------------------------------------------------------------------------------------------------------------------

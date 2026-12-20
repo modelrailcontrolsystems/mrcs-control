@@ -112,7 +112,7 @@ class MPUNode(AsyncSubscriberNode):
 
             elif body_type == MPUDecoderReport.type_name():
                 report = MPUDecoderReport.construct_from_jdict(message.body)
-                status = PersistentMPUStatus.update_from_decoder_report(report, self.__actual_speed(report))
+                status = PersistentMPUStatus.update_from_decoder_report(report, self.__world_kph_speed(report))
 
                 if self.filter.has_changed(status):
                     self.__publish_update_message(status)
@@ -128,9 +128,9 @@ class MPUNode(AsyncSubscriberNode):
             self.logger.warning(f'handle_message:{type(exc).__name__}:{exc} on:{message}')
 
 
-    def __actual_speed(self, report: MPUDecoderReport) -> float | None:
+    def __world_kph_speed(self, report: MPUDecoderReport) -> float | None:
         mpu = self.inventory.mpu_by_address(report.mpu_address)
-        return None if mpu is None else mpu.actual_speed(report.speed)
+        return None if mpu is None else mpu.world_kph_speed(report.speed)
 
 
     # ----------------------------------------------------------------------------------------------------------------
