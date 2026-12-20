@@ -102,7 +102,7 @@ class TestMPUPersistence(DbTestCase):
         self.__setup_db()
         obj = PersistentMPUStatus.find('DB59')
         self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, throttle:None, '
-                         'reported_speed:None, actual_speed:None, direction:UNKNOWN{2}}', str(obj))
+                         'reported_speed:None, world_kph_speed:None, direction:UNKNOWN{2}}', str(obj))
 
 
     def test_find_not_found(self):
@@ -173,7 +173,7 @@ class TestMPUPersistence(DbTestCase):
 
         obj1 = PersistentMPUStatus.update_from_configuration_report(report)
         self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:+-+, throttle:12, '
-                         'reported_speed:None, actual_speed:None, direction:REVERSE{1}}', str(obj1))
+                         'reported_speed:None, world_kph_speed:None, direction:REVERSE{1}}', str(obj1))
 
         obj2 = PersistentMPUStatus.find('DB59')
         self.assertEqual(obj1, obj2)
@@ -213,7 +213,7 @@ class TestMPUPersistence(DbTestCase):
 
         obj1 = PersistentMPUStatus.update_from_decoder_report(report, 45.9)
         self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, throttle:None, '
-                         'reported_speed:90, actual_speed:45.9, direction:UNKNOWN{2}}', str(obj1))
+                         'reported_speed:90, world_kph_speed:45.9, direction:UNKNOWN{2}}', str(obj1))
 
         obj2 = PersistentMPUStatus.find('DB59')
         self.assertEqual(obj1, obj2)
@@ -266,7 +266,7 @@ class TestMPUPersistence(DbTestCase):
     def test_construct_from_db(self):
         obj = PersistentMPUStatus.construct_from_db(['CL60', 4, '+-+', 12, 7, 3.6, 'FORWARD'])
         self.assertEqual('PersistentMPUStatus:{label:CL60, mpu_address:4, functions:+-+, throttle:12, '
-                         'reported_speed:7, actual_speed:3.6, direction:FORWARD{0}}', str(obj))
+                         'reported_speed:7, world_kph_speed:3.6, direction:FORWARD{0}}', str(obj))
 
 
     def test_construct_from_db_nulls(self):

@@ -12,7 +12,7 @@ A structured representation of an MPUStatus
     "functions": "+-+",
     "throttle": 31,
     "reported_speed": 7,
-    "actual_speed": 3.6,
+    "world_kph_speed": 3.6,
     "direction": FORWARD
 }
 """
@@ -41,23 +41,23 @@ class PersistentMPUStatus(MPUStatus, MPUStatusPersistence, PersistentObject):
 
     @classmethod
     def narrow(cls, mpu: MPUStatus) -> Self:
-        return cls(mpu.label, mpu.mpu_address, mpu.functions, mpu.throttle, mpu.reported_speed, mpu.actual_speed,
+        return cls(mpu.label, mpu.mpu_address, mpu.functions, mpu.throttle, mpu.reported_speed, mpu.world_kph_speed,
                    mpu.direction)
 
 
     @classmethod
     def construct_from_db(cls, row, *child_rows) -> Self:
-        label, mpu_address, functions, throttle, reported_speed, actual_speed, direction = row
+        label, mpu_address, functions, throttle, reported_speed, world_kph_speed, direction = row
 
         return cls(label, mpu_address, MPUFunctions.construct_from_jdict(functions), throttle, reported_speed,
-                   actual_speed, Direction[direction])
+                   world_kph_speed, Direction[direction])
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
     def __init__(self, label: str, mpu_address: int, functions: MPUFunctions, throttle: int | None,
-                 reported_speed: int | None, actual_speed: float | None, direction: Direction):
-        super().__init__(label, mpu_address, functions, throttle, reported_speed, actual_speed, direction)
+                 reported_speed: int | None, world_kph_speed: float | None, direction: Direction):
+        super().__init__(label, mpu_address, functions, throttle, reported_speed, world_kph_speed, direction)
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -70,7 +70,7 @@ class PersistentMPUStatus(MPUStatus, MPUStatusPersistence, PersistentObject):
 
     def as_db_insert(self):
         return (self.label, self.mpu_address, self.functions.as_json(), self.throttle, self.reported_speed,
-                self.actual_speed, self.direction.name)
+                self.world_kph_speed, self.direction.name)
 
 
     def as_db_update(self):
