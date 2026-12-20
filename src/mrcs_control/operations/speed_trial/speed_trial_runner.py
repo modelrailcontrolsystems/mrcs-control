@@ -6,7 +6,7 @@ Created on 31 Oct 2026
 A service that runs MPU speed trials
 """
 
-import time
+import asyncio
 
 from mrcs_control.dcc.z21.command.command import XCommand
 from mrcs_control.operations.route.route_planner import RoutePlanner
@@ -92,7 +92,7 @@ class SpeedTrialRunner(object):
             if block_status.label not in self.journey_block_labels:
                 self.state.go_TRIAL_ENDED()
 
-                time.sleep(self.state.speed_log.elapsed_time * self.RUN_OFF_AFTER_ENDED)
+                await asyncio.sleep(self.state.speed_log.total_elapsed_time * self.RUN_OFF_AFTER_ENDED)
                 stop_message = self.__mpu_message(self.state.direction, 0)
                 await self.node.publish_message(stop_message)
                 self.state.go_STOPPING()

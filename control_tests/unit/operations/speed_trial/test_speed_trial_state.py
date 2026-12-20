@@ -136,8 +136,11 @@ class TestSpeedTrialState(MRCSTestCase):
 
     def test_go_TRIAL_ENDED(self):
         obj1 = self.__running_state(20)
+        obj1.latest_mpu_status = self.__mpu_status(18)
         obj1.go_TRIAL_ENDED()
+
         self.assertTrue(obj1.is_TRIAL_ENDED())
+        self.assertEqual([20, 18], [report.reported_speed for report in obj1.speed_log.reports])
 
 
     def test_mark_after_trial_ended(self):
@@ -155,7 +158,7 @@ class TestSpeedTrialState(MRCSTestCase):
         obj1.go_STOPPING()
 
         self.assertTrue(obj1.is_STOPPING())
-        self.assertEqual([20, 18], [report.reported_speed for report in obj1.speed_log.reports])
+        self.assertEqual([20, 20], [report.reported_speed for report in obj1.speed_log.reports])
 
 
     def test_go_STOPPED(self):
@@ -222,7 +225,7 @@ class TestSpeedTrialState(MRCSTestCase):
     def test_str(self):
         obj1 = SpeedTrialState(direction=Direction.FORWARD, latest_mpu_status=self.__mpu_status(20))
         self.assertEqual('SpeedTrialState:{node:STANDBY, direction:FORWARD{0}, latest_mpu_status:MPUStatus:'
-                         '{label:A, mpu_address:1, functions:, throttle:10, reported_speed:20, actual_speed:None, '
+                         '{label:A, mpu_address:1, functions:, throttle:10, reported_speed:20, world_kph_speed:None, '
                          'direction:FORWARD{0}}, speed_logs:None}', str(obj1))
 
 
