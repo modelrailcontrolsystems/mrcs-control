@@ -19,8 +19,9 @@ class TelemetryNodeSerial(IntEnum, metaclass=MetaEnum):
     An enumeration of all the telemetry node serial numbers
     """
 
-    NODE = 1
-    MPU_ASPECT = 2
+    NODE = 1  # listen for live track and MPU data
+    BROADCAST = 2  # broadcast telemetry updates
+    COMMAND = 3  # listen for / respond to commands
 
 
     # ----------------------------------------------------------------------------------------------------------------

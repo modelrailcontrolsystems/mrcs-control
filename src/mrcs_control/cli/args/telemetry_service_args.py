@@ -1,5 +1,5 @@
 """
-Created on 6 Sep 2026
+Created on 17 Dec 2026
 
 @author: Bruno Beloff (bbeloff@me.com)
 
@@ -11,17 +11,17 @@ from mrcs_control.cli.args.subscriber_control_args import SubscriberControlArgs
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TelemetryArgs(SubscriberControlArgs):
+class TelemetryServiceArgs(SubscriberControlArgs):
     """unix command line handler"""
 
 
     def __init__(self, description):
         super().__init__(description)
 
-        self._parser.add_argument('-p', '--populate', action='store_true', help='populate database')
+        self._parser.add_argument('-c', '--clean', action='store_true', help='clean database')
 
         group = self._parser.add_mutually_exclusive_group(required=True)
-        group.add_argument('-l', '--list', action='store_true', help='list MPU status')
+        group.add_argument('-l', '--list', action='store_true', help='list MPU telemetry status')
         group.add_argument('-r', '--run', action='store_true', help='run the monitor')
 
         self._args = self._parser.parse_args()
@@ -30,8 +30,8 @@ class TelemetryArgs(SubscriberControlArgs):
     # ----------------------------------------------------------------------------------------------------------------
 
     @property
-    def populate(self):
-        return self._args.populate
+    def clean(self):
+        return self._args.clean
 
 
     @property
@@ -46,6 +46,6 @@ class TelemetryArgs(SubscriberControlArgs):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __str__(self, *args, **kwargs):  #
-        return (f'TelemetryArgs:{{test:{self.test}, populate:{self.populate}, drain:{self.drain}, list:{self.list}, '
-                f'run:{self.run}, indent:{self.indent}, verbose:{self.verbose}}}')
+    def __str__(self, *args, **kwargs):
+        return (f'TelemetryServiceArgs:{{test:{self.test}, clean:{self.clean}, drain:{self.drain}, '
+                f'list:{self.list}, run:{self.run}, indent:{self.indent}, verbose:{self.verbose}}}')
