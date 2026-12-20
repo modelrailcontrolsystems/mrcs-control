@@ -20,7 +20,7 @@ class AlertNodeSerial(IntEnum, metaclass=MetaEnum):
     """
 
     NODE = 1  # listen for unprocessed alert messages
-    UNRESOLVED = 2  # broadcast unresolved messages
+    BROADCAST = 2  # broadcast unresolved alert messages
     COMMAND = 3  # listen for / respond to commands
 
 

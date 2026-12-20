@@ -70,17 +70,17 @@ if __name__ == '__main__':
     try:
         node = AlertNode(args.mode.value, on_message=message_handler)
 
-        if args.drain:
-            purged_count = node.drain()
-            if purged_count is not None:
-                logger.info(f'drained message count: {purged_count}')
-
         if args.clean:
             node.clean()
 
         if args.list_unresolved:
             alerts = node.list_unresolved()
             print(JSONify.dumps(alerts, indent=args.indent))
+
+        if args.drain:
+            purged_count = node.drain()
+            if purged_count is not None:
+                logger.info(f'drained message count: {purged_count}')
 
         if args.run:
             node.run()
