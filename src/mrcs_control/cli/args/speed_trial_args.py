@@ -7,12 +7,12 @@ https://realpython.com/command-line-interfaces-python-argparse/
 """
 
 from mrcs_control.cli.args.speed_trial_actions import MultiRunAction, SpeedTrialSingleRunAction
-from mrcs_control.cli.args.subscriber_control_args import SubscriberControlArgs
+from mrcs_core.cli.args.multimode_args import MultimodeArgs
 
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class SpeedTrialArgs(SubscriberControlArgs):
+class SpeedTrialArgs(MultimodeArgs):
     """unix command line handler"""
 
 

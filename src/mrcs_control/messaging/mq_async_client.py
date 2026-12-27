@@ -49,8 +49,10 @@ class MQAsyncClient(ABC):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, on_startup_complete: Callable | None = None):
+    def __init__(self, on_startup_complete: Callable | None = None, on_failure: Callable | None = None):
         self.__on_startup_complete = on_startup_complete
+        self.__on_failure = on_failure
+        self.__failure = None
 
         self.__connection = None
         self.__connection_closed: asyncio.Event | None = None
@@ -123,6 +125,9 @@ class MQAsyncClient(ABC):
 
     async def connection_is_available(self):
         while not self._is_connected:
+            if self.failure is not None:
+                return
+
             await asyncio.sleep(0.1)
 
 
@@ -137,11 +142,16 @@ class MQAsyncClient(ABC):
 
 
     def on_connection_open_error(self, _unused_connection, err):
-        self.logger.warning(f'on_connection_open_error:{err}')
+        self.logger.debug(f'MQAsyncClient - on_connection_open_error:{err}')
+        self.report_failure(err)
 
 
-    def on_connection_closed(self, _unused_connection, reason):
+    def on_connection_closed(self, connection, reason):
         self.logger.debug(f'MQAsyncClient - on_connection_closed:{reason}')
+
+        if connection is self.connection:  # close() has not been called
+            self.report_failure(reason)
+
         self._channel = None
 
         if self.__connection_closed is not None:
@@ -153,8 +163,11 @@ class MQAsyncClient(ABC):
         self.channel.add_on_close_callback(self.on_channel_closed)
 
 
-    def on_channel_closed(self, _channel, reason):
+    def on_channel_closed(self, channel, reason):
         self.logger.debug(f'MQAsyncClient - on_channel_closed:{reason}')
+
+        if channel is self.channel:  # close() has not been called
+            self.report_failure(reason)
 
         self._channel = None
 
@@ -162,7 +175,23 @@ class MQAsyncClient(ABC):
             self.connection.close()
 
 
+    def report_failure(self, reason):
+        # only the first reason is kept - it is the cause, subsequent closures are its consequences
+        if self.__failure is not None:
+            return
+
+        self.__failure = reason
+
+        if self.__on_failure is not None:
+            self.__on_failure()
+
+
     # ----------------------------------------------------------------------------------------------------------------
+
+    @property
+    def failure(self):
+        return self.__failure
+
 
     @property
     def on_startup_complete(self):
@@ -194,14 +223,16 @@ class MQAsyncPublisher(MQAsyncClient):
 
 
     @classmethod
-    def construct_pub(cls, exchange_name: MQMode, on_startup_complete: Callable | None = None) -> Self:
-        return cls(exchange_name, on_startup_complete=on_startup_complete)
+    def construct_pub(cls, exchange_name: MQMode, on_startup_complete: Callable | None = None,
+                      on_failure: Callable | None = None) -> Self:
+        return cls(exchange_name, on_startup_complete=on_startup_complete, on_failure=on_failure)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, exchange_name: MQMode, on_startup_complete: Callable | None = None):
-        super().__init__(on_startup_complete=on_startup_complete)
+    def __init__(self, exchange_name: MQMode, on_startup_complete: Callable | None = None,
+                 on_failure: Callable | None = None):
+        super().__init__(on_startup_complete=on_startup_complete, on_failure=on_failure)
         self.__exchange_name = exchange_name
 
 
@@ -223,6 +254,12 @@ class MQAsyncPublisher(MQAsyncClient):
             return
 
         while True:
+            # after an unrequested loss of the connection, nothing should be published - the node is shutting down,
+            # and a reconnection could reach the broker on behalf of a process that does not own its queue
+            if self.failure is not None:
+                self.logger.debug(f'MQAsyncPublisher - publish - not sent, connection failed:{message}')
+                return
+
             try:
                 properties = pika.BasicProperties(
                     content_type='application/json',
@@ -306,18 +343,18 @@ class MQAsyncSubscriber(MQAsyncPublisher):
     @classmethod
     def construct_sub(cls, exchange_name: MQMode, queuing: MQTopology, id: EquipmentIdentifier, on_message: Callable,
                       *subscription_routing_keys: SubscriptionRoutingKey,
-                      on_startup_complete: Callable | None = None) -> Self:
+                      on_startup_complete: Callable | None = None, on_failure: Callable | None = None) -> Self:
 
         return cls(exchange_name, id, queuing.value, on_message,
-                   *subscription_routing_keys, on_startup_complete=on_startup_complete)
+                   *subscription_routing_keys, on_startup_complete=on_startup_complete, on_failure=on_failure)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
     def __init__(self, exchange_name: MQMode, id: EquipmentIdentifier, queue_config: MQTopology.QueueConfiguration,
                  on_message: Callable, *subscription_routing_keys: SubscriptionRoutingKey,
-                 on_startup_complete: Callable | None = None):
-        super().__init__(exchange_name, on_startup_complete=on_startup_complete)
+                 on_startup_complete: Callable | None = None, on_failure: Callable | None = None):
+        super().__init__(exchange_name, on_startup_complete=on_startup_complete, on_failure=on_failure)
 
         self.__id = id
         self.__queue_config = queue_config

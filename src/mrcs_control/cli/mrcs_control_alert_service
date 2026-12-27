@@ -37,6 +37,7 @@ mrcs_control_alert_client
 import sys
 
 from mrcs_control.cli.args.alert_service_args import AlertServiceArgs
+from mrcs_control.messaging.mq_connection_exception import MQConnectionException
 from mrcs_control.operations.alert.alert_node import AlertNode
 from mrcs_core.data.json import JSONify
 from mrcs_core.sys.logging import Logging
@@ -87,6 +88,10 @@ if __name__ == '__main__':
 
 
     # ----------------------------------------------------------------------------------------------------------------
+
+    except MQConnectionException as exc:
+        logger.error(exc)
+        exit(1)
 
     except KeyboardInterrupt:
         pass

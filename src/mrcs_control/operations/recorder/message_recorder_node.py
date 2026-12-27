@@ -40,7 +40,7 @@ class MessageRecorderNode(SubscriberNode):
     # ----------------------------------------------------------------------------------------------------------------
 
     def __init__(self, ops: NodeTopology.ServiceConfiguration):
-        super().__init__(ops, MQTopology.SINGLE_PROCESS)
+        super().__init__(ops, MQTopology.COMMON_DURABLE_SHARED)
 
 
     # ----------------------------------------------------------------------------------------------------------------

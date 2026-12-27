@@ -75,7 +75,7 @@ class AlertNode(AsyncSubscriberNode):
 
     def __init__(self, ops: NodeTopology.ServiceConfiguration,
                  on_message: Callable[[Message], Any] | None = None):
-        super().__init__(ops, MQTopology.SINGLE_PROCESS)
+        super().__init__(ops, MQTopology.COMMON_DURABLE_SHARED)
 
         self.__on_message = on_message
 

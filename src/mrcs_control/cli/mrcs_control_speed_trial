@@ -26,8 +26,8 @@ WARNING: the ACCELERATION and DECELERATION CVs should be set to a minimal value 
 should be off, in case it alters the acceleration.
 
 SYNOPSIS
-mrcs_control_speed_trial [-h] [-i INDENT] [-v] [--version] [-t] [-d] (-rs MPU BLOCK SPEED |
--rm MPU BLOCK SLOWEST FASTEST | -tv MPU BLOCK | -tc MPU BLOCK | -tn MPU BLOCK | -tz MPU BLOCK)
+mrcs_control_speed_trial [-h] [-i INDENT] [-v] [--version] [-t] (-rs MPU BLOCK SPEED | -rm MPU BLOCK SLOWEST FASTEST |
+-tv MPU BLOCK | -tc MPU BLOCK | -tn MPU BLOCK | -tz MPU BLOCK)
 
 EXAMPLES
 mrcs_control_speed_trial -v -rs DB59 BS04 20
@@ -37,6 +37,7 @@ mrcs_control_speed_trial -v -tc GW158 BS04 > ~/MRCS/speeds/GW158_BS04_speeds.csv
 """
 
 from mrcs_control.cli.args.speed_trial_args import SpeedTrialArgs
+from mrcs_control.messaging.mq_connection_exception import MQConnectionException
 from mrcs_control.operations.speed_trial.speed_trial_runner import SpeedTrialRunner
 from mrcs_core.data.csv import CSV
 from mrcs_core.data.json import JSONify
@@ -159,6 +160,10 @@ if __name__ == '__main__':
     # ----------------------------------------------------------------------------------------------------------------
 
     except SpeedTrialException as exc:
+        logger.error(exc)
+        exit(1)
+
+    except MQConnectionException as exc:
         logger.error(exc)
         exit(1)
 

@@ -54,7 +54,7 @@ class CronNode(AsyncSubscriberNode):
     # ----------------------------------------------------------------------------------------------------------------
 
     def __init__(self, ops: NodeTopology.ServiceConfiguration, save_model_time: bool):
-        super().__init__(ops, MQTopology.SINGLE_PROCESS)
+        super().__init__(ops, MQTopology.COMMON_DURABLE_SHARED)
 
         self.__save_model_time = save_model_time
 

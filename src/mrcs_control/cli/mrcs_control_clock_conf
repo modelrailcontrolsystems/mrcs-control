@@ -48,6 +48,7 @@ import sys
 
 from mrcs_control.cli.args.clock_conf_args import ClockConfArgs
 from mrcs_control.cli.internal.clock_conf_node import ClockConfNode
+from mrcs_control.messaging.mq_connection_exception import MQConnectionException
 from mrcs_core.data.json import JSONify
 from mrcs_core.operations.time.clock import Clock
 from mrcs_core.sys.host import Host
@@ -101,6 +102,10 @@ if __name__ == '__main__':
             exit(0)
 
     # ----------------------------------------------------------------------------------------------------------------
+
+    except MQConnectionException as exc:
+        logger.error(exc)
+        exit(1)
 
     except KeyboardInterrupt:
         print(file=sys.stderr)

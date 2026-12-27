@@ -101,7 +101,7 @@ class TrackNode(AsyncSubscriberNode):
     # ----------------------------------------------------------------------------------------------------------------
 
     def __init__(self, ops: NodeTopology.ServiceConfiguration, on_message: Callable[JSONable] | None = None):
-        super().__init__(ops, MQTopology.SINGLE_PROCESS)
+        super().__init__(ops, MQTopology.COMMON_DURABLE_SHARED)
 
         self.__on_message = on_message
         self.__handler = TrackMessageHandler(self.publish_update_message, self.publish_alert_message)

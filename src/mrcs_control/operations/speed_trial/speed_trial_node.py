@@ -71,7 +71,7 @@ class SpeedTrialNode(AsyncSubscriberNode):
     # ----------------------------------------------------------------------------------------------------------------
 
     def __init__(self, ops: NodeTopology.ServiceConfiguration, on_message: Callable[JSONable] | None = None):
-        super().__init__(ops, MQTopology.SINGLE_PROCESS)
+        super().__init__(ops, MQTopology.COMMON_EPHEMERAL_EXCLUSIVE)  # no queue between runs
 
         self.__on_message = on_message
         self.__initial_publication: Message | None = None
