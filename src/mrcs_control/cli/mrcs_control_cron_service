@@ -32,6 +32,7 @@ mrcs_control_crontab_service
 import sys
 
 from mrcs_control.cli.args.cron_service_args import CronServiceArgs
+from mrcs_control.messaging.mq_connection_exception import MQConnectionException
 from mrcs_control.operations.time.cron_node import CronNode
 from mrcs_core.data.json import JSONify
 from mrcs_core.sys.logging import Logging
@@ -73,6 +74,10 @@ if __name__ == '__main__':
 
 
     # ----------------------------------------------------------------------------------------------------------------
+
+    except MQConnectionException as exc:
+        logger.error(exc)
+        exit(1)
 
     except KeyboardInterrupt:
         print(file=sys.stderr)

@@ -32,6 +32,7 @@ import sys
 
 from mrcs_control.cli.args.subscriber_args import SubscriberArgs
 from mrcs_control.cli.internal.topic_subscriber_node import TopicSubscriberNode
+from mrcs_control.messaging.mq_connection_exception import MQConnectionException
 from mrcs_core.data.json import JSONify
 from mrcs_core.equipment.equipment_identity import EquipmentFilter
 from mrcs_core.messaging.routing_key import SubscriptionRoutingKey
@@ -95,6 +96,10 @@ if __name__ == '__main__':
 
 
     # ----------------------------------------------------------------------------------------------------------------
+
+    except MQConnectionException as exc:
+        logger.error(exc)
+        exit(1)
 
     except KeyboardInterrupt:
         pass

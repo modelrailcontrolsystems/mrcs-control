@@ -26,6 +26,7 @@ mrcs_control_mpu_service -v -d -r
 import sys
 
 from mrcs_control.cli.args.mpu_service_args import MPUServiceArgs
+from mrcs_control.messaging.mq_connection_exception import MQConnectionException
 from mrcs_control.operations.motive_power_unit.mpu_node import MPUNode
 from mrcs_core.data.json import JSONify
 from mrcs_core.inventory.inventory_conf import InventoryConf
@@ -103,6 +104,10 @@ if __name__ == '__main__':
 
 
     # ----------------------------------------------------------------------------------------------------------------
+
+    except MQConnectionException as exc:
+        logger.error(exc)
+        exit(1)
 
     except KeyboardInterrupt:
         pass

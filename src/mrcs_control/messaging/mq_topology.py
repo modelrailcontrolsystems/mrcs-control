@@ -7,17 +7,20 @@ Created on 3 Aug 2026
 
 * QueueConfiguration - specifies how a queue should be configured for a given subscribing MQ client:
 
-* MQTopology - anticipates the way in which an MQ subscriber client will be used. Two QueueConfiguration
+* MQTopology - anticipates the way in which an MQ subscriber client will be used. Three QueueConfiguration
 options are supported:
 
-    * SINGLE_PROCESS - used where there should only be one queue for a subscriber type. The queue should be durable,
+    * COMMON_DURABLE_SHARED - used where there should only be one queue for a subscriber type. This queue is durable,
     so that when the single subscriber is restarted, no messages will be lost. To support durability, the name of the
     queue should never change. Logically, the queue should be exclusive, but RabbitMQ does not support this arrangement.
 
-    * MULTI_PROCESS - used where multiple instances of a subscriber type are possible, an example is the
+    * UNIQUE_EPHEMERAL_EXCLUSIVE - used where multiple instances of a subscriber type are possible, an example is the
     mrcs_control_subscriber CLU. In that case, we can deliver to multiple mrcs_control_subscribers, each sharing a
     topic, but each client with its own queue. The subscriber's queue has a unique name, and is exclusive.
     The queue is discarded when the process terminates.
+
+    * COMMON_EPHEMERAL_EXCLUSIVE - used where only a single instance of a subscriber is permitted, but there is no
+    requirement for the queue to be durable. An example is the mrcs_control_speed_trial CLU.
 
 https://www.rabbitmq.com/tutorials
 """
@@ -108,5 +111,6 @@ class MQTopology(Enum, metaclass=MetaEnum):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    SINGLE_PROCESS = QueueConfiguration(False, True, False)
-    MULTI_PROCESS = QueueConfiguration(True, False, True)
+    COMMON_DURABLE_SHARED = QueueConfiguration(False, True, False)
+    UNIQUE_EPHEMERAL_EXCLUSIVE = QueueConfiguration(True, False, True)
+    COMMON_EPHEMERAL_EXCLUSIVE = QueueConfiguration(False, False, True)

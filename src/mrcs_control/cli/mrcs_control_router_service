@@ -42,6 +42,7 @@ mrcs_control_z21_conf
 """
 
 from mrcs_control.cli.args.router_service_args import RouterServiceArgs
+from mrcs_control.messaging.mq_connection_exception import MQConnectionException
 from mrcs_control.operations.control_router.control_router_node import ControlRouterNode
 from mrcs_core.data.json import JSONify
 from mrcs_core.equipment.control_router.control_router_conf import ControlRouterConf
@@ -93,6 +94,10 @@ if __name__ == '__main__':
 
 
     # ----------------------------------------------------------------------------------------------------------------
+
+    except MQConnectionException as exc:
+        logger.error(exc)
+        exit(1)
 
     except KeyboardInterrupt:
         pass

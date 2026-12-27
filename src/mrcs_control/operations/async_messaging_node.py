@@ -14,8 +14,11 @@ from abc import ABC, abstractmethod
 from collections.abc import Awaitable
 from typing import Generic, TypeVar
 
+from pika.exceptions import AMQPError
+
 from mrcs_control.messaging.mq_async_client import MQAsyncClient, MQAsyncPublisher, MQAsyncSubscriber
 from mrcs_control.messaging.mq_client import MQManager
+from mrcs_control.messaging.mq_connection_exception import MQConnectionException
 from mrcs_control.messaging.mq_topology import MQTopology
 from mrcs_core.equipment.equipment_identity import EquipmentIdentifier
 from mrcs_core.messaging.message import Message
@@ -116,6 +119,9 @@ class AsyncMessagingNode(Generic[AsyncClientT], ABC):
         if self.interrupted:
             raise KeyboardInterrupt
 
+        if self.mq_client.failure is not None:
+            raise MQConnectionException(self.mq_client.failure)
+
 
     def install_signal_handlers(self):
         for sig in (signal.SIGINT, signal.SIGTERM):
@@ -137,6 +143,11 @@ class AsyncMessagingNode(Generic[AsyncClientT], ABC):
 
     def handle_signal(self):
         self.__interrupted = True
+        self.request_shutdown()
+
+
+    def handle_failure(self):
+        # the broker connection was lost without being requested - run_async_loop raises MQConnectionException
         self.request_shutdown()
 
 
@@ -212,7 +223,8 @@ class AsyncPublisherNode(AsyncMessagingNode[MQAsyncPublisher], ABC):
 
 
     def __init__(self, ops: NodeTopology.ServiceConfiguration):
-        publisher = MQAsyncPublisher.construct_pub(ops.mq_mode, on_startup_complete=self.handle_startup)
+        publisher = MQAsyncPublisher.construct_pub(ops.mq_mode, on_startup_complete=self.handle_startup,
+                                                   on_failure=self.handle_failure)
         super().__init__(ops, publisher)
         self.__async_loop = None
 
@@ -267,7 +279,8 @@ class AsyncSubscriberNode(AsyncMessagingNode[MQAsyncSubscriber], ABC):
     def __init__(self, ops: NodeTopology.ServiceConfiguration, queuing: MQTopology):
         subscriber = MQAsyncSubscriber.construct_sub(ops.mq_mode, queuing, self.id(), self.handle_message,
                                                      *self.subscription_routing_keys(),
-                                                     on_startup_complete=self.handle_startup)
+                                                     on_startup_complete=self.handle_startup,
+                                                     on_failure=self.handle_failure)
         super().__init__(ops, subscriber)
         self.__async_loop = None
 
@@ -295,9 +308,10 @@ class AsyncSubscriberNode(AsyncMessagingNode[MQAsyncSubscriber], ABC):
             return None
 
         manager = MQManager()
-        manager.connect()
 
         try:
+            manager.connect()
+
             manager.queue_declare(
                 self.mq_client.queue_name,
                 durable=self.mq_client.queue_config.durable,
@@ -305,6 +319,9 @@ class AsyncSubscriberNode(AsyncMessagingNode[MQAsyncSubscriber], ABC):
             )
 
             return manager.queue_purge(self.mq_client.queue_name)
+
+        except AMQPError as exc:
+            raise MQConnectionException(exc) from exc
 
         finally:
             manager.close()

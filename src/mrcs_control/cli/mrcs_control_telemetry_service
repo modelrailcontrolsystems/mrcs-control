@@ -10,15 +10,18 @@ source repo: mrcs_control
 DESCRIPTION
 A service that monitors the speed, heading and location of MPUs
 
+The --reporting-interval parameter set the longest inteval between reports for MPUs that are moving. Reports
+are not generated for stationary MPUs.
+
 A --drain function is available - this drains the queue used by mrcs_control_telemetry_service before any other
 functions are invoked. The function is useful if problematic messages have been published to the queue.
 
 SYNOPSIS
-mrcs_control_telemetry_service [-h] [-i INDENT] [-v] [--version] [-t] [-d] [-c] (-l | -r)
+mrcs_control_telemetry_service [-h] [-i INDENT] [-v] [--version] [-t] [-d] [-c] (-l | -r) [-n REPORTING_INTERVAL]
 
 EXAMPLES
 mrcs_control_telemetry_service -v -i4 -l
-mrcs_control_telemetry_service -v -r -d
+mrcs_control_telemetry_service -v -r -d -n 100
 
 SEE ALSO
 mrcs_control_telemetry_client
@@ -27,6 +30,7 @@ mrcs_control_telemetry_client
 import sys
 
 from mrcs_control.cli.args.telemetry_service_args import TelemetryServiceArgs
+from mrcs_control.messaging.mq_connection_exception import MQConnectionException
 from mrcs_control.operations.telemetry.telemetry_node import TelemetryNode
 from mrcs_core.data.json import JSONify
 from mrcs_core.inventory.inventory_conf import InventoryConf
@@ -89,7 +93,7 @@ if __name__ == '__main__':
     # ----------------------------------------------------------------------------------------------------------------
 
     try:
-        node = TelemetryNode(args.mode.value, layout, inventory, on_message=message_handler)
+        node = TelemetryNode(args.mode.value, layout, inventory, args.reporting_interval, on_message=message_handler)
 
         if args.clean:
             node.clean()
@@ -108,6 +112,10 @@ if __name__ == '__main__':
 
 
     # ----------------------------------------------------------------------------------------------------------------
+
+    except MQConnectionException as exc:
+        logger.error(exc)
+        exit(1)
 
     except KeyboardInterrupt:
         pass

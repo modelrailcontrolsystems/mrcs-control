@@ -21,8 +21,8 @@ from mrcs_core.test_support.mrcs_test_case import MRCSTestCase
 
 class TestMQTopology(MRCSTestCase):
 
-    def test_queue_single(self):
-        obj1 = MQTopology.SINGLE_PROCESS
+    def test_common_durable_shared(self):
+        obj1 = MQTopology.COMMON_DURABLE_SHARED
         obj2 = EquipmentIdentifier(EquipmentType.CRT, 1, 2)
         obj3 = obj1.value.queue_name(MQMode.TEST, obj2)
         self.assertEqual('MQMode.QueueConfiguration:{unique_name:False, durable:True, exclusive:False, '
@@ -30,12 +30,21 @@ class TestMQTopology(MRCSTestCase):
         self.assertEqual('mrcs.test.CRT.001.002', str(obj3))
 
 
-    def test_queue_multiple(self):
-        obj1 = MQTopology.MULTI_PROCESS
+    def test_unique_ephemeral_exclusive(self):
+        obj1 = MQTopology.UNIQUE_EPHEMERAL_EXCLUSIVE
         obj2 = EquipmentIdentifier(EquipmentType.CRT, 1, 2)
         obj3 = obj1.value.queue_name(MQMode.TEST, obj2)
         self.assertStartsWith(str(obj3), 'mrcs.test.CRT.001.002')
         self.assertTrue(len(str(obj3)) == 54)
+
+
+    def test_common_ephemeral_exclusive(self):
+        obj1 = MQTopology.COMMON_EPHEMERAL_EXCLUSIVE
+        obj2 = EquipmentIdentifier(EquipmentType.CRT, 1, 2)
+        obj3 = obj1.value.queue_name(MQMode.TEST, obj2)
+        self.assertEqual('MQMode.QueueConfiguration:{unique_name:False, durable:False, exclusive:True, '
+                         'queue_name:mrcs.test.CRT.001.002}', str(obj1.value))
+        self.assertEqual('mrcs.test.CRT.001.002', str(obj3))
 
 
 # --------------------------------------------------------------------------------------------------------------------
