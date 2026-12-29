@@ -46,12 +46,12 @@ class TestLayoutProlog(MRCSTestCase):
                          'Waypoint:{segment:SegmentLocation:{block_label:BS01, segment_label:SG01}, length:0}, '
                          'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:SG01}, length:140}, '
                          'Waypoint:{segment:SegmentLocation:{block_label:BS02, segment_label:TE01}, length:516}, '
-                         'Waypoint:{segment:SegmentLocation:{block_label:BN04, segment_label:TE02}, length:720}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BN04, segment_label:TE02}, length:711}, '
                          'Waypoint:{segment:SegmentLocation:{block_label:BN04, segment_label:SG02}, length:906}, '
                          'Waypoint:{segment:SegmentLocation:{block_label:BN05, segment_label:SG01}, length:967}, '
                          'Waypoint:{segment:SegmentLocation:{block_label:BN06, segment_label:SG01}, length:1341}, '
                          'Waypoint:{segment:SegmentLocation:{block_label:BN06, segment_label:TW02}, length:1404}, '
-                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:TW01}, length:1608}, '
+                         'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:TW01}, length:1599}, '
                          'Waypoint:{segment:SegmentLocation:{block_label:BS06, segment_label:SG02}, length:1794}, '
                          'Waypoint:{segment:SegmentLocation:{block_label:BS07, segment_label:SG01}, length:2169}]}',
                          str(routes[0]))
@@ -125,12 +125,24 @@ class TestLayoutProlog(MRCSTestCase):
 
         routes = planner.routes_to_next_block('BS02', Heading.UP)
         self.assertEqual(2, len(routes))
-        self.assertEqual('RouteToNext:{heading:UP{1}, configuration:TurnoutConfiguration:{positions:'
+        self.assertEqual('RouteToNext:{heading:UP{1}, length:571, configuration:TurnoutConfiguration:{positions:'
                          '{TE02:P0, TE01:P0}}, next_location:SegmentLocation:{block_label:BN04, segment_label:TE02}}',
                          str(routes[0]))
-        self.assertEqual('RouteToNext:{heading:UP{1}, configuration:TurnoutConfiguration:{positions:'
+        self.assertEqual('RouteToNext:{heading:UP{1}, length:562, configuration:TurnoutConfiguration:{positions:'
                          '{TE01:P1}}, next_location:SegmentLocation:{block_label:BS03, segment_label:SG01}}',
                          str(routes[1]))
+
+
+    def test_routes_to_next_block_down(self):
+        layout = self.__layout
+        planner = RoutePlanner.construct(layout)
+        planner.initialise()
+
+        routes = planner.routes_to_next_block('BS02', Heading.DOWN)
+        self.assertEqual(1, len(routes))
+        self.assertEqual('RouteToNext:{heading:DOWN{2}, length:562, configuration:TurnoutConfiguration:{positions:'
+                         '{}}, next_location:SegmentLocation:{block_label:BS01, segment_label:SG01}}',
+                         str(routes[0]))
 
 
     def test_routes_to_next_block_constrained(self):
@@ -144,13 +156,13 @@ class TestLayoutProlog(MRCSTestCase):
 
         routes = planner.routes_to_next_block('BS02', Heading.UP, te01_p0, te02_p0)
         self.assertEqual(1, len(routes))
-        self.assertEqual('RouteToNext:{heading:UP{1}, configuration:TurnoutConfiguration:{positions:'
+        self.assertEqual('RouteToNext:{heading:UP{1}, length:571, configuration:TurnoutConfiguration:{positions:'
                          '{TE01:P0, TE02:P0}}, next_location:SegmentLocation:{block_label:BN04, segment_label:TE02}}',
                          str(routes[0]))
 
         routes = planner.routes_to_next_block('BS02', Heading.UP, te01_p1, te02_p0)
         self.assertEqual(1, len(routes))
-        self.assertEqual('RouteToNext:{heading:UP{1}, configuration:TurnoutConfiguration:{positions:'
+        self.assertEqual('RouteToNext:{heading:UP{1}, length:562, configuration:TurnoutConfiguration:{positions:'
                          '{TE01:P1, TE02:P0}}, next_location:SegmentLocation:{block_label:BS03, segment_label:SG01}}',
                          str(routes[0]))
 
@@ -160,7 +172,27 @@ class TestLayoutProlog(MRCSTestCase):
         planner = RoutePlanner.construct(layout)
         planner.initialise()
 
-        self.assertEqual([], planner.routes_to_next_block('BS07', Heading.UP))
+        routes = planner.routes_to_next_block('BS07', Heading.UP)
+        self.assertEqual(1, len(routes))
+        self.assertEqual('RouteToNext:{heading:UP{1}, length:145, configuration:TurnoutConfiguration:{positions:'
+                         '{}}, next_location:None}', str(routes[0]))
+
+        routes = planner.routes_to_next_block('BS01', Heading.DOWN)
+        self.assertEqual(1, len(routes))
+        self.assertEqual('RouteToNext:{heading:DOWN{2}, length:140, configuration:TurnoutConfiguration:{positions:'
+                         '{}}, next_location:None}', str(routes[0]))
+
+
+    def test_routes_to_next_block_blocked(self):
+        layout = self.__layout
+        planner = RoutePlanner.construct(layout)
+        planner.initialise()
+
+        te01_p0 = TurnoutStatus('TE01', 'BS02', 3, TurnoutPosition.P0)
+        te01_p1 = TurnoutStatus('TE01', 'BS02', 3, TurnoutPosition.P1)
+
+        self.assertEqual([], planner.routes_to_next_block('BS03', Heading.DOWN, te01_p0))
+        self.assertEqual(1, len(planner.routes_to_next_block('BS03', Heading.DOWN, te01_p1)))
 
 
     def test_routes_to_next_block_unassigned_heading(self):

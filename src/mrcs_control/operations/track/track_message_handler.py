@@ -69,12 +69,18 @@ class TrackMessageHandler(object):
     def __handle_block_occupancy_report(self, body):
         report = BlockOccupancyReport.construct_from_jdict(body)
 
+        # group 1 replaces the occupants, higher groups add to them - an empty tail adds nothing
         if report.is_empty_tail:
-            return
+            status = PersistentBlockStatus.find_by_address(report.address)
+            if status is None:
+                raise KeyError(f'no BlockStatus with address {report.address.shortform}')
+        else:
+            reset_occupants = report.occupant_group == 1
+            status = PersistentBlockStatus.update_from_block_occupancy_report(report, reset_occupants)
 
-        reset_occupants = report.occupant_group == 1
-        status = PersistentBlockStatus.update_from_block_occupancy_report(report, reset_occupants)
-        self.publish_update_message(status)
+        # publish only when the occupants are complete
+        if report.is_final_group:
+            self.publish_update_message(status)
 
 
     def __handle_turnout_report(self, body):

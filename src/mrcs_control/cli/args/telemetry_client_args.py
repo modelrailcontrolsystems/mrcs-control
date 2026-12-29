@@ -40,7 +40,7 @@ class TelemetryClientArgs(MultimodeArgs):
     @property
     def command(self) -> AlertCommand:
         if self.place is not None:
-            return TelemetryCommand.construct_PLACE(self.place[0], self.place[1], int(self.place[2]))
+            return TelemetryCommand.construct_PLACE(self.place[0], self.place[1], float(self.place[2]))
 
         if self.list:
             return TelemetryCommand.construct_LIST_ALL()

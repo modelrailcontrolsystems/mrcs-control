@@ -149,7 +149,7 @@ if __name__ == '__main__':
             run_single(args.speed)
 
         if args.run_multi:
-            for speed in range(args.slowest, args.fastest + 1, 5):
+            for speed in range(args.slowest, args.fastest + 1, 4):
                 run_single(speed)
 
         if args.verbose:

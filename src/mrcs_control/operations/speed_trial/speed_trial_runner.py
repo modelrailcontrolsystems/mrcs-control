@@ -35,7 +35,7 @@ class SpeedTrialRunner(object):
     a service that runs MPU speed trials
     """
 
-    RUN_OFF_AFTER_ENDED = 0.5  # proportion of the trial running time after ENDED and before STOPPING
+    RUN_OFF_AFTER_ENDED = 0.6  # proportion of the trial running time after ENDED and before STOPPING
 
 
     # ----------------------------------------------------------------------------------------------------------------

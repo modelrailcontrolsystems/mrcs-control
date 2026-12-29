@@ -52,11 +52,14 @@ class RoutePlanner(object):
     # ----------------------------------------------------------------------------------------------------------------
 
     def initialise(self):
-        janus.consult('segments', data='\n'.join(map(repr, self.segments)))
-        for segment in self.segments:
+        segments = list(map(repr, sorted(self.segments)))
+        janus.consult('segments', data='\n'.join([':- dynamic segment/2, turnout/3.'] + segments))
+
+        for segment in segments:
             self.logger.debug(repr(segment))
 
         janus.consult('links', data='\n'.join(map(repr, self.links)))
+
         for link in self.links:
             self.logger.debug(repr(link))
 
@@ -100,7 +103,7 @@ class RoutePlanner(object):
         params = {'Start': this_block_label.lower(), 'H': heading.as_prolog(), 'ConfIn': conf_in.as_prolog()}
 
         # janus omits input bindings from its results - Heading is bound in the query so that RouteToNext can read it
-        query = janus.query('Heading = H, route_to_next_block(Start, Next, Heading, ConfIn, ConfOut)', params)
+        query = janus.query('Heading = H, route_to_next_block(Start, Next, Length, Heading, ConfIn, ConfOut)', params)
 
         try:
             routes = [RouteToNext.construct_from_prolog(pdict) for pdict in query]
