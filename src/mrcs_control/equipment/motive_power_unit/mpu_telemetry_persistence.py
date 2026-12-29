@@ -46,8 +46,8 @@ class MPUTelemetryPersistence(PersistentObject, ABC):
             CREATE TABLE IF NOT EXISTS {table} (
             mpu_label TEXT PRIMARY KEY, 
             block_label TEXT, 
-            position INTEGER, 
-            speed FLOAT,
+            block_offset FLOAT, 
+            world_kph_speed FLOAT,
             heading TEXT)
             '''
         client.execute(sql)
@@ -73,7 +73,7 @@ class MPUTelemetryPersistence(PersistentObject, ABC):
         client = DbClient.instance(cls.db_name())
 
         table = cls.table()
-        sql = f'SELECT mpu_label, block_label, position, speed, heading FROM {table} ORDER BY mpu_label'
+        sql = f'SELECT mpu_label, block_label, block_offset, world_kph_speed, heading FROM {table} ORDER BY mpu_label'
         client.execute(sql)
         rows = client.fetchall()
 
@@ -85,7 +85,7 @@ class MPUTelemetryPersistence(PersistentObject, ABC):
         client = DbClient.instance(cls.db_name())
 
         table = cls.table()
-        sql = f'SELECT mpu_label, block_label, position, speed, heading FROM {table} WHERE mpu_label = ?'
+        sql = f'SELECT mpu_label, block_label, block_offset, world_kph_speed, heading FROM {table} WHERE mpu_label = ?'
         client.execute(sql, data=(mpu_label,))
         row = client.fetchone()
 
@@ -106,8 +106,28 @@ class MPUTelemetryPersistence(PersistentObject, ABC):
 
             table = cls.table()
             sql = (
-                f'REPLACE INTO {table} (mpu_label, block_label, position, speed, heading) VALUES (?, ?, ?, ?, ?)')
+                f'REPLACE INTO {table} (mpu_label, block_label, block_offset, world_kph_speed, heading) '
+                f'VALUES (?, ?, ?, ?, ?)')
             client.execute(sql, data=telemetry.as_db_insert())
+
+            client.txCOMMIT()
+
+        except Exception as exc:
+            client.txROLLBACK(exc)
+            raise
+
+
+    @classmethod
+    def zero_speeds(cls) -> None:
+        client = DbClient.instance(cls.db_name())
+
+        try:
+            client.txIMMEDIATE()
+
+            table = cls.table()
+            # noinspection SqlWithoutWhere
+            sql = f'UPDATE {table} SET world_kph_speed = 0.0'
+            client.execute(sql)
 
             client.txCOMMIT()
 

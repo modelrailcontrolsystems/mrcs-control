@@ -4,9 +4,16 @@ Created on 18 Dec 2026
 @author: Bruno Beloff (bbeloff@me.com)
 
 A helper class for managing telemetry data
+
+The odometer is corrected by a detector only when the MPU is newly listed in its next block, is moving at or below
+the detection speed limit, and its estimated position is within the transit tolerance of the detection point - an
+MPU listed elsewhere is a phantom, caused by another MPU straddling a block boundary.
 """
 
+from typing import Callable, Self
+
 from mrcs_control.equipment.block.persistent_block_status import PersistentBlockStatus
+from mrcs_control.equipment.motive_power_unit.persistent_mpu_status import PersistentMPUStatus
 from mrcs_control.equipment.motive_power_unit.persistent_mpu_telemetry import PersistentMPUTelemetry
 from mrcs_control.equipment.turnout.persistent_turnout_status import PersistentTurnoutStatus
 from mrcs_control.operations.route.route_planner import RoutePlanner
@@ -18,6 +25,7 @@ from mrcs_core.equipment.track.track_report import TrackReport
 from mrcs_core.equipment.turnout.turnout_status import TurnoutStatus
 from mrcs_core.inventory.inventory import Inventory
 from mrcs_core.layout.layout import Layout
+from mrcs_core.layout.route.route_to_next import RouteToNext
 from mrcs_core.messaging.message import Message
 from mrcs_core.navigation.navigation import Heading, Orientation
 from mrcs_core.operations.node_command import CommandException
@@ -34,19 +42,29 @@ class TelemetryHandler(object):
     a helper class for managing telemetry data
     """
 
+    __DETECTION_SPEED_LIMIT = 25.0  # world kph
+    __TRANSIT_TOLERANCE = 0.150  # metres
+
+
+    @classmethod
+    def construct(cls, layout: Layout, inventory: Inventory, publish_update_message: Callable) -> Self:
+        planner = RoutePlanner.construct(layout)
+        planner.initialise()
+
+        return cls(planner, inventory, publish_update_message)
+
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, layout: Layout, inventory: Inventory):
-        self.__layout = layout  # TODO: might not need this
+    def __init__(self, planner: RoutePlanner, inventory: Inventory, publish_update_message: Callable):
+        self.__planner = planner
         self.__inventory = inventory
-
-        self.__planner = RoutePlanner.construct(layout)
-        self.planner.initialise()
+        self.__publish_update_message = publish_update_message
 
         self.__turnouts: dict[str, TurnoutStatus] = {}
         self.__orientations: dict[int, Orientation] = {}
-        self.__odometers: dict[str, Odometer] = {}
+        self.__occupants: dict[str, set[int]] = {}  # the MPU addresses last reported in each block
+        self.__odometers: dict[int, Odometer] = {}
 
         self.__logger = Logging.getLogger()
 
@@ -58,17 +76,19 @@ class TelemetryHandler(object):
             self.update_turnout(turnout)
 
         for block in PersistentBlockStatus.find_all():
+            self.update_occupants(block)
+
             for occupant in block.occupants:
                 self.set_orientation(occupant.mpu_address, occupant.orientation)
 
-        self.__odometers = {}
+        for telemetry in PersistentMPUTelemetry.find_all():
+            self.initialise_odometer(telemetry)
 
 
     # ----------------------------------------------------------------------------------------------------------------
     # message handling entry points
 
     def handle_command_message(self, body) -> TelemetryResponse:
-        self.logger.info(f'received command:{body}')
         try:
             command = TelemetryCommand.construct_from_jdict(body)
         except Exception as exc:
@@ -84,7 +104,7 @@ class TelemetryHandler(object):
         except Exception as exc:
             return TelemetryResponse.construct_error(command.action, exc)
 
-        raise CommandException(f'unsupported command: {command}')
+        raise CommandException(f'handle_command_message - unsupported command: {command}')
 
 
     def handle_monitor_message(self, message: Message) -> None:
@@ -95,6 +115,10 @@ class TelemetryHandler(object):
             self.__handle_BlockStatus(BlockStatus.construct_from_jdict(body))
             return
 
+        if body_type == MPUStatus.type_name():
+            self.__handle_MPUStatus(MPUStatus.construct_from_jdict(body))
+            return
+
         if body_type == TurnoutStatus.type_name():
             self.__handle_TurnoutStatus(TurnoutStatus.construct_from_jdict(body))
             return
@@ -103,31 +127,49 @@ class TelemetryHandler(object):
             self.__handle_TrackReport(TrackReport.construct_from_jdict(body))
             return
 
-        if body_type == MPUStatus.type_name():
-            self.__handle_MPUStatus(MPUStatus.construct_from_jdict(body))
-            return
+        raise CommandException(f'handle_monitor_message - upsupported message:{message}')
 
-        self.logger.warning(f'upsupported message:{message}')
+
+    def handle_timer(self, reporting_interval: float) -> None:
+        """
+        reporting_interval is in seconds - a moving MPU reports at least this often, even if its status is unchanged
+        """
+        for odometer in self.__odometers.values():
+            if not odometer.is_report_due(reporting_interval):
+                continue
+
+            existing_telemetry = PersistentMPUTelemetry.find(odometer.mpu.label)
+            if existing_telemetry is None:
+                self.logger.warning(f'no existing telemetry found for {odometer.mpu.label}')
+                continue
+
+            new_telementry = odometer.timed_update_telemetry(existing_telemetry)
+            odometer.route_update(self.__route_to_next(odometer.current_block_label, odometer.heading))
+
+            new_telementry = self.__block_crossing(odometer, new_telementry)
+            self.__save_and_publish_changes(existing_telemetry, new_telementry)
 
 
     # ----------------------------------------------------------------------------------------------------------------
     # command handling
 
     def __handle_PLACE(self, command: TelemetryCommand) -> TelemetryResponse:
-        self.logger.info(f'command:{command}')
+        self.logger.info(f'handle_PLACE:{command}')
 
         mpu_label = command.kwarg('mpu_label')
         block_label = command.kwarg('block_label')
-        offset = int(command.kwarg('offset'))
+        block_offset = float(command.kwarg('offset'))
 
-        telemetry = PersistentMPUTelemetry(mpu_label, block_label, offset, 0.0, Heading.UNASSIGNED)
+        telemetry = PersistentMPUTelemetry(mpu_label, block_label, block_offset, 0.0, Heading.UNASSIGNED)
         telemetry.save()
+
+        self.initialise_odometer(telemetry)
 
         return TelemetryResponse(command.action, payload=telemetry)
 
 
     def __handle_LIST_ALL(self, command: TelemetryCommand) -> TelemetryResponse:
-        self.logger.info(f'command:{command}')
+        self.logger.info(f'handle_LIST_ALL:{command}')
 
         mpus = PersistentMPUTelemetry.find_all()
 
@@ -137,71 +179,222 @@ class TelemetryHandler(object):
     # ----------------------------------------------------------------------------------------------------------------
     # monitor handling
 
-    def __handle_BlockStatus(self, report: BlockStatus) -> None:
-        self.logger.info(f'received:{report}')
-        for occupant in report.occupants:
-            self.set_orientation(occupant.mpu_address, occupant.orientation)
+    def __handle_BlockStatus(self, block_status: BlockStatus) -> None:
+        self.logger.info(f'handle_BlockStatus:{block_status}')
 
+        previous_occupants = self.get_occupants(block_status.label)
+        self.update_occupants(block_status)
 
-    def __handle_TurnoutStatus(self, report: TurnoutStatus) -> None:
-        self.logger.info(f'received:{report}')
-        self.update_turnout(report)
+        for occupant in block_status.occupants:
+            try:
+                odometer = self.get_odometer(occupant.mpu_address)
+            except KeyError:
+                raise KeyError(f'no odometer found for MPU {occupant.mpu_address}')
 
+            # orientation - may change on a turntable or reversing loop
+            if occupant.orientation.is_known():
+                self.set_orientation(occupant.mpu_address, occupant.orientation)
+                odometer.orientation = occupant.orientation
 
-    def __handle_TrackReport(self, report: TrackReport) -> None:
-        self.logger.info(f'received:{report}')
-        # TODO: set speeds to 0 if OFF
+            # an MPU already listed has already been detected - it is listed again when the occupants change
+            if occupant.mpu_address in previous_occupants:
+                continue
+
+            if odometer.next_block_label != block_status.label:
+                continue
+
+            # the leading pickup of the MPU has been detected in the next block
+            existing_telemetry = PersistentMPUTelemetry.find(odometer.mpu.label)
+            if existing_telemetry is None:
+                self.logger.warning(f'no existing telemetry found for {odometer.mpu.label}')
+                continue
+
+            discrepancy = odometer.transit_discrepancy(existing_telemetry)
+            detection = (f'{odometer.mpu.label} into {block_status.label} - heading:{odometer.heading.name}, '
+                         f'world_kph_speed:{odometer.world_kph_speed}, discrepancy:{discrepancy}')
+
+            # a stationary MPU cannot cross a boundary - this is a phantom from an MPU straddling a boundary
+            if odometer.model_ms_speed == 0.0:
+                self.logger.info(f'--- detection rejected - stationary: {detection}')
+                continue
+
+            # correct only at low speed - a correction at speed locks in the lag of the reported speed
+            if not odometer.is_slow_moving(self.__DETECTION_SPEED_LIMIT):
+                self.logger.info(f'--- detection rejected - too fast: {detection}')
+                continue
+
+            # reject phantom transits - an MPU straddling a boundary bridges the detectors of its blocks
+            if not odometer.is_plausible_transit(existing_telemetry, self.__TRANSIT_TOLERANCE):
+                self.logger.info(f'--- detection rejected - implausible transit: {detection}')
+                continue
+
+            self.logger.info(f'+++ detection accepted: {detection}')
+
+            # correct the odometer to the detection point - the centre of the MPU may already be beyond the
+            # boundary, where the detection point is behind the centre
+            new_telementry = odometer.detection_telemetry(existing_telemetry)
+            new_telementry = self.__block_crossing(odometer, new_telementry)
+
+            self.__save_and_publish_changes(existing_telemetry, new_telementry)
 
 
     def __handle_MPUStatus(self, mpu_status: MPUStatus) -> None:
-        self.logger.info(f'received:{mpu_status}')
-        telemetry = PersistentMPUTelemetry.find(mpu_status.label)
+        self.logger.info(f'handle_MPUStatus:{mpu_status}')
 
-        if telemetry is None:
-            self.logger.warn(f'no telemetry found for {mpu_status.label}')
+        odometer = self.get_odometer(mpu_status.mpu_address)
+
+        existing_telemetry = PersistentMPUTelemetry.find(mpu_status.label)
+        if existing_telemetry is None:
+            raise KeyError(f'no existing telemetry found for {mpu_status.label}')
+
+        new_telementry = odometer.status_update_telemetry(mpu_status, existing_telemetry)
+
+        # the heading is the heading of motion, as updated by the status
+        odometer.route_update(self.__route_to_next(odometer.current_block_label, odometer.heading))
+
+        new_telementry = self.__block_crossing(odometer, new_telementry)
+
+        self.__save_and_publish_changes(existing_telemetry, new_telementry)
+
+
+    def __handle_TurnoutStatus(self, turnout_status: TurnoutStatus) -> None:
+        self.logger.info(f'handle_TurnoutStatus:{turnout_status}')
+        self.update_turnout(turnout_status)
+
+
+    def __handle_TrackReport(self, track_report: TrackReport) -> None:
+        self.logger.info(f'handle_TrackReport:{track_report}')
+
+        if not track_report.mode.is_no_power():
             return
 
-        mpu = self.inventory.mpu(mpu_status.label)
+        # MPUs stop when the track power goes off
+        for odometer in self.__odometers.values():
+            if odometer.model_ms_speed == 0.0:
+                continue
 
-        if mpu is None:
-            self.logger.warn(f'no MPU found for {mpu_status.label}')
-            return
+            existing_telemetry = PersistentMPUTelemetry.find(odometer.mpu.label)
+            if existing_telemetry is None:
+                self.logger.warning(f'no existing telemetry found for {odometer.mpu.label}')
+                continue
 
-        model_ms_speed = mpu.model_ms_speed(mpu_status.world_kph_speed)
+            new_telementry = odometer.power_off_telemetry(existing_telemetry)
+            new_telementry = self.__block_crossing(odometer, new_telementry)
 
-        try:
-            self.__odometers[mpu_status.label].update_speed(model_ms_speed)
-        except KeyError:
-            next_block_label = self.__next_block_label(telemetry, mpu_status)
+            self.__save_and_publish_changes(existing_telemetry, new_telementry)
 
-            if next_block_label is None:
-                self.logger.warn(f'no routes to next after block {telemetry.block_label}')
-                return
-
-            self.__odometers[mpu_status.label] = Odometer.start(mpu_status.label, telemetry.block_label,
-                                                                next_block_label)
-
-        print(f'*** {self.__odometers[mpu_status.label]}')
-        # self.set_odometer(odometer)
+        # MPUs without odometers
+        PersistentMPUTelemetry.zero_speeds()
 
 
-    def __next_block_label(self, telemetry: MPUTelemetry, mpu_status: MPUStatus) -> str | None:
-        orientation = self.get_orientation(mpu_status.mpu_address)
-        heading = Heading.for_orientation_direction(orientation, mpu_status.direction)
+    # ----------------------------------------------------------------------------------------------------------------
 
-        routes_to_next_block = self.planner.routes_to_next_block(telemetry.block_label, heading, *self.turnouts)
+    def __block_crossing(self, odometer: Odometer,
+                         existing_telemetry: PersistentMPUTelemetry) -> PersistentMPUTelemetry:
+        """
+        if the centre of the MPU has crossed into the next block, the telemetry is moved to the next block - but only
+        if the leading pickup of the MPU has already been reported in the next block, so that detectors correct the
+        odometer in normal running
+        """
+        if not odometer.has_crossed_boundary(existing_telemetry):
+            return existing_telemetry
 
-        if not routes_to_next_block:
+        next_block_label = odometer.next_block_label
+
+        if odometer.mpu.address not in self.__occupants.get(next_block_label, set()):
+            return existing_telemetry
+
+        route = self.__route_to_next(next_block_label, odometer.heading)
+        new_telemetry = odometer.block_crossing_telemetry(existing_telemetry, route)
+
+        self.logger.info(f'{odometer.mpu.label} centreline in {next_block_label}')
+
+        return new_telemetry
+
+
+    def __route_to_next(self, block_label: str, heading: Heading) -> RouteToNext | None:
+        if not heading.is_assigned():
+            self.logger.warning(f'cannot determine oute to next with heading {heading.name}')
             return None
 
-        return routes_to_next_block[0].next_location.block_label
+        routes = self.planner.routes_to_next_block(block_label, heading, *self.turnouts)
+
+        if not routes:
+            self.logger.warning(f'no route from block {block_label} with heading {heading.name} - '
+                                f'a turnout is set against the MPU')
+            return None
+
+        return routes[0]
+
+
+    def __save_and_publish_changes(self, existing_telemetry: PersistentMPUTelemetry,
+                                   new_telemetry: PersistentMPUTelemetry) -> None:
+        """
+        the telemetry is saved and published only if it has changed
+        """
+        if new_telemetry == existing_telemetry:
+            return
+
+        new_telemetry.save()
+        self.publish_update_message(new_telemetry)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
     @property
-    def layout(self):
-        return self.__layout
+    def turnouts(self) -> list[TurnoutStatus]:
+        return list(self.__turnouts.values())
+
+
+    def update_turnout(self, turnout: TurnoutStatus) -> None:
+        self.__turnouts[turnout.label] = turnout
+
+
+    def get_occupants(self, block_label: str) -> set[int]:
+        return self.__occupants.get(block_label, set())
+
+
+    def update_occupants(self, block_status: BlockStatus) -> None:
+        self.__occupants[block_status.label] = {occupant.mpu_address for occupant in block_status.occupants}
+
+
+    def get_orientation(self, mpu_addr: int) -> Orientation:
+        try:
+            return self.__orientations[mpu_addr]
+        except KeyError:
+            return Orientation.UNKNOWN
+
+
+    def set_orientation(self, mpu_addr: int, orientation: Orientation) -> None:
+        self.__orientations[mpu_addr] = orientation
+
+
+    def get_odometer(self, mpu_addr: int) -> Odometer:
+        return self.__odometers[mpu_addr]  # may raise KeyError
+
+
+    def initialise_odometer(self, telemetry: MPUTelemetry) -> None:
+        mpu_status = PersistentMPUStatus.find(telemetry.mpu_label)
+
+        if not mpu_status:
+            self.logger.warning(f'could not find MPU status for label {telemetry.mpu_label}')
+            raise KeyError(telemetry.mpu_label)
+
+        mpu = self.inventory.mpu(telemetry.mpu_label)
+
+        if not mpu:
+            self.logger.warning(f'could not find MPU for label {telemetry.mpu_label}')
+            raise KeyError(telemetry.mpu_label)
+
+        orientation = self.get_orientation(mpu_status.mpu_address)
+        self.__odometers[mpu_status.mpu_address] = Odometer.construct(mpu, telemetry.block_label, orientation)
+
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    @property
+    def planner(self):
+        return self.__planner
 
 
     @property
@@ -210,36 +403,8 @@ class TelemetryHandler(object):
 
 
     @property
-    def planner(self):
-        return self.__planner
-
-
-    @property
-    def turnouts(self) -> list[TurnoutStatus]:
-        return list(self.__turnouts.values())
-
-
-    def update_turnout(self, turnout: TurnoutStatus):
-        self.__turnouts[turnout.label] = turnout
-
-
-    def get_orientation(self, mpu_addr: int):
-        try:
-            return self.__orientations[mpu_addr]
-        except KeyError:
-            return Orientation.UNKNOWN
-
-
-    def set_orientation(self, mpu_addr: int, orientation: Orientation):
-        self.__orientations[mpu_addr] = orientation
-
-
-    def get_odometer(self, mpu_label: str) -> Odometer:
-        return self.__odometers[mpu_label]  # may raise KeyError
-
-
-    def set_odometer(self, odometer: Odometer):
-        self.__odometers[odometer.mpu_label] = odometer
+    def publish_update_message(self):
+        return self.__publish_update_message
 
 
     @property
@@ -252,6 +417,8 @@ class TelemetryHandler(object):
     def __str__(self, *args, **kwargs):
         turnouts = '{' + ', '.join(f'{key}:{value.position.name}' for key, value in self.__turnouts.items()) + '}'
         orientations = '{' + ', '.join(f'{key}:{value.name}' for key, value in self.__orientations.items()) + '}'
-        odometers = '[' + ', '.join(map(str, sorted(self.__odometers.values()))) + ']'
+        occupants = '{' + ', '.join(f'{key}:{value}' for key, value in self.__occupants.items()) + '}'
+        odometers = '{' + ', '.join(f'{key}:{value}' for key, value in self.__odometers.items()) + '}'
 
-        return f'TelemetryHandler:{{turnouts:{turnouts}, orientations:{orientations}, odometers:{odometers}}}'
+        return (f'TelemetryHandler:{{turnouts:{turnouts}, orientations:{orientations}, occupants:{occupants}, '
+                f'odometers:{odometers}}}')

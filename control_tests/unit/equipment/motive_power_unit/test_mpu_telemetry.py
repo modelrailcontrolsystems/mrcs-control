@@ -50,7 +50,7 @@ class TestMPUTelemetry(DbTestCase):
 
     @classmethod
     def __save_telemetry(cls, mpu_label: str, block_label: str) -> PersistentMPUTelemetry:
-        obj = PersistentMPUTelemetry(mpu_label, block_label, 123, 0.0, Heading.UP)
+        obj = PersistentMPUTelemetry(mpu_label, block_label, 0.123, 0.0, Heading.UP)
         obj.save()
 
         return obj
@@ -74,8 +74,8 @@ class TestMPUTelemetry(DbTestCase):
     def test_find(self):
         self.__setup_db()
         obj1 = PersistentMPUTelemetry.find('MPU1')
-        self.assertEqual('MPUTelemetry:{mpu_label:MPU1, block_label:BLK1, position:123, speed:0.0, '
-                         'heading:UP{1}}', str(obj1))
+        self.assertEqual('PersistentMPUTelemetry:{mpu_label:MPU1, block_label:BLK1, block_offset:0.123, '
+                         'world_kph_speed:0.0, heading:UP{1}}', str(obj1))
 
 
     def test_find_not_found(self):
@@ -90,19 +90,41 @@ class TestMPUTelemetry(DbTestCase):
     def test_update(self):
         self.__setup_db()
         obj1 = PersistentMPUTelemetry.find('MPU1')
-        obj1.update('BLK3', 1, 12.3, Heading.DOWN)
+        obj1.update('BLK3', 1.0, 12.3, Heading.DOWN)
         obj1.save()
         obj2 = PersistentMPUTelemetry.find('MPU1')
-        self.assertEqual('MPUTelemetry:{mpu_label:MPU1, block_label:BLK3, position:1, speed:44.28, '
-                         'heading:DOWN{2}}', str(obj2))
+        self.assertEqual('PersistentMPUTelemetry:{mpu_label:MPU1, block_label:BLK3, block_offset:1.0, '
+                         'world_kph_speed:12.3, heading:DOWN{2}}', str(obj2))
+
+
+    def test_zero_speeds(self):
+        self.__setup_db()
+        PersistentMPUTelemetry('MPU1', 'BLK1', 0.456, 12.3, Heading.UP).save()
+        PersistentMPUTelemetry('MPU2', 'BLK2', 0.789, 45.6, Heading.DOWN).save()
+
+        PersistentMPUTelemetry.zero_speeds()
+
+        objs = PersistentMPUTelemetry.find_all()
+        self.assertEqual([0.0, 0.0], [obj.world_kph_speed for obj in objs])
+
+        # other fields are unchanged
+        self.assertEqual(['BLK1', 'BLK2'], [obj.block_label for obj in objs])
+        self.assertEqual([0.456, 0.789], [obj.block_offset for obj in objs])
+        self.assertEqual([Heading.UP, Heading.DOWN], [obj.heading for obj in objs])
+
+
+    def test_zero_speeds_empty(self):
+        PersistentMPUTelemetry.recreate_tables()
+        PersistentMPUTelemetry.zero_speeds()
+        self.assertEqual([], PersistentMPUTelemetry.find_all())
 
 
     # noinspection unresolved-references
     def test_delete(self):
         self.__setup_db()
         obj1 = PersistentMPUTelemetry.find('MPU1')
-        self.assertEqual('MPUTelemetry:{mpu_label:MPU1, block_label:BLK1, position:123, speed:0.0, '
-                         'heading:UP{1}}', str(obj1))
+        self.assertEqual('PersistentMPUTelemetry:{mpu_label:MPU1, block_label:BLK1, block_offset:0.123, '
+                         'world_kph_speed:0.0, heading:UP{1}}', str(obj1))
 
         PersistentMPUTelemetry.delete('MPU1')
         obj2 = PersistentMPUTelemetry.find('MPU1')
@@ -113,19 +135,19 @@ class TestMPUTelemetry(DbTestCase):
     def test_delete_fail(self):
         self.__setup_db()
         obj1 = PersistentMPUTelemetry.find('MPU1')
-        self.assertEqual('MPUTelemetry:{mpu_label:MPU1, block_label:BLK1, position:123, speed:0.0, '
-                         'heading:UP{1}}', str(obj1))
+        self.assertEqual('PersistentMPUTelemetry:{mpu_label:MPU1, block_label:BLK1, block_offset:0.123, '
+                         'world_kph_speed:0.0, heading:UP{1}}', str(obj1))
 
         PersistentMPUTelemetry.delete('MPUX')
         obj2 = PersistentMPUTelemetry.find('MPU1')
-        self.assertEqual('MPUTelemetry:{mpu_label:MPU1, block_label:BLK1, position:123, speed:0.0, '
-                         'heading:UP{1}}', str(obj2))
+        self.assertEqual('PersistentMPUTelemetry:{mpu_label:MPU1, block_label:BLK1, block_offset:0.123, '
+                         'world_kph_speed:0.0, heading:UP{1}}', str(obj2))
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
     def test_narrow(self):
-        obj1 = MPUTelemetry('MPU1', 'BLK1', 123, 0.0, Heading.UP)
+        obj1 = MPUTelemetry('MPU1', 'BLK1', 0.123, 0.0, Heading.UP)
         obj2 = PersistentMPUTelemetry.narrow(obj1)
         self.assertIsInstance(obj2, PersistentMPUTelemetry)
         self.assertEqual(obj1, obj2)

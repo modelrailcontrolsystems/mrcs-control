@@ -11,6 +11,8 @@
       "manufacturer": "Revolution Trains",
       "scale": "N",
       "length": 145,
+      "dof": 58,
+      "dor": 58,
       "cvs": [
         {
           "type": "NumericCV",

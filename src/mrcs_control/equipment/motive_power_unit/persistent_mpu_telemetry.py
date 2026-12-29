@@ -29,22 +29,24 @@ class PersistentMPUTelemetry(MPUTelemetry, MPUTelemetryPersistence, PersistentOb
 
     @classmethod
     def narrow(cls, telemetry: MPUTelemetry) -> Self:
-        return cls(telemetry.mpu_label, telemetry.block_label, telemetry.position, telemetry.speed, telemetry.heading)
+        return cls(telemetry.mpu_label, telemetry.block_label, telemetry.block_offset, telemetry.world_kph_speed,
+                   telemetry.heading)
 
 
     @classmethod
     def construct_from_db(cls, row, *child_rows) -> Self:
-        mpu_label, block_label, position, speed, db_heading = row
+        mpu_label, block_label, block_offset, world_kph_speed, db_heading = row
 
         heading = Heading[db_heading]
 
-        return cls(mpu_label, block_label, position, speed, heading)
+        return cls(mpu_label, block_label, block_offset, world_kph_speed, heading)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, mpu_label: str, block_label: str, position: int, speed: float, heading: Heading):
-        super().__init__(mpu_label, block_label, position, speed, heading)
+    def __init__(self, mpu_label: str, block_label: str, block_offset: float, world_kph_speed: float,
+                 heading: Heading):
+        super().__init__(mpu_label, block_label, block_offset, world_kph_speed, heading)
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -56,7 +58,7 @@ class PersistentMPUTelemetry(MPUTelemetry, MPUTelemetryPersistence, PersistentOb
     # ----------------------------------------------------------------------------------------------------------------
 
     def as_db_insert(self):
-        return self.mpu_label, self.block_label, self.position, self.speed, self.heading.name
+        return self.mpu_label, self.block_label, self.block_offset, self.world_kph_speed, self.heading.name
 
 
     def as_db_update(self):
