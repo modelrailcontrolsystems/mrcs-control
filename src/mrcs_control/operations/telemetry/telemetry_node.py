@@ -29,6 +29,7 @@ from mrcs_core.layout.layout import Layout
 from mrcs_core.messaging.message import Message
 from mrcs_core.messaging.routing_key import PublicationRoutingKey, SubscriptionRoutingKey
 from mrcs_core.operations.node_topology import NodeTopology
+from mrcs_core.operations.telemetry.telemetry_conf import TelemetryConf
 from mrcs_core.operations.telemetry.telemetry_response import TelemetryResponse
 
 
@@ -36,13 +37,9 @@ from mrcs_core.operations.telemetry.telemetry_response import TelemetryResponse
 
 class TelemetryNode(AsyncSubscriberNode):
     """
-    a service that updates the aspect of each MPU
+    a service that updates the telemetry of each MPU
     """
 
-    DEFAULT_REPORTING_INTERVAL = 1000  # milliseconds
-
-
-    # ----------------------------------------------------------------------------------------------------------------
 
     @classmethod
     def id(cls) -> EquipmentIdentifier:
@@ -81,14 +78,12 @@ class TelemetryNode(AsyncSubscriberNode):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, ops: NodeTopology.ServiceConfiguration, layout: Layout, inventory: Inventory,
-                 reporting_interval: int, on_message: Callable[JSONable] | None = None):
+    def __init__(self, ops: NodeTopology.ServiceConfiguration, conf: TelemetryConf,
+                 layout: Layout, inventory: Inventory, on_message: Callable[JSONable] | None = None):
         super().__init__(ops, MQTopology.COMMON_DURABLE_SHARED)
 
-        self.__reporting_interval = reporting_interval
+        self.__handler = TelemetryHandler.construct(conf, layout, inventory, self.publish_update_message)
         self.__on_message = on_message
-
-        self.__handler = TelemetryHandler.construct(layout, inventory, self.publish_update_message)
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -125,7 +120,7 @@ class TelemetryNode(AsyncSubscriberNode):
 
     async def __report_periodically(self):
         # check ten times per interval, so that each report is late by at most a tenth of the interval
-        reporting_interval = self.reporting_interval / 1000.0
+        reporting_interval = self.handler.conf.reporting_interval / 1000.0
         check_interval = reporting_interval / 10.0
 
         while True:
@@ -179,11 +174,6 @@ class TelemetryNode(AsyncSubscriberNode):
     # ----------------------------------------------------------------------------------------------------------------
 
     @property
-    def reporting_interval(self):
-        return self.__reporting_interval
-
-
-    @property
     def on_message(self):
         return self.__on_message
 
@@ -199,5 +189,5 @@ class TelemetryNode(AsyncSubscriberNode):
         on_message = self.on_message.__name__
         routing_keys = '[' + ', '.join(map(str, self.subscription_routing_keys())) + ']'
 
-        return (f'TelemetryNode:{{routing_keys:{routing_keys}, reporting_interval:{self.reporting_interval}, '
-                f'on_message:{on_message}, ops:{self.ops}, mq_client:{self.mq_client}}}')
+        return (f'TelemetryNode:{{routing_keys:{routing_keys}, on_message:{on_message}, '
+                f'ops:{self.ops}, mq_client:{self.mq_client}}}')

@@ -479,7 +479,7 @@ class TestOdometer(MRCSTestCase):
     def test_detection_up_forward(self):
         obj1 = self.__moving(Orientation.FORWARDS, Direction.FORWARD)
 
-        telemetry = obj1.detection_telemetry(self.__telemetry(0.55), test_now=self.__START + 0.5)
+        telemetry = obj1.correction_on_detection(self.__telemetry(0.55), test_now=self.__START + 0.5)
 
         self.assertEqual('BLK1', telemetry.block_label)  # the centre is still in the current block
         self.assertEqual(0.58, telemetry.block_offset)  # length - dof
@@ -494,14 +494,14 @@ class TestOdometer(MRCSTestCase):
     def test_detection_up_reverse(self):
         obj1 = self.__moving(Orientation.BACKWARDS, Direction.REVERSE)
 
-        telemetry = obj1.detection_telemetry(self.__telemetry(0.55), test_now=self.__START + 0.5)
+        telemetry = obj1.correction_on_detection(self.__telemetry(0.55), test_now=self.__START + 0.5)
         self.assertEqual(0.57, telemetry.block_offset)  # length - dor
 
 
     def test_detection_down_reverse(self):
         obj1 = self.__moving(Orientation.FORWARDS, Direction.REVERSE)
 
-        telemetry = obj1.detection_telemetry(self.__telemetry(0.05), test_now=self.__START + 0.5)
+        telemetry = obj1.correction_on_detection(self.__telemetry(0.05), test_now=self.__START + 0.5)
         self.assertEqual(0.03, telemetry.block_offset)  # dor
         self.assertEqual(Heading.DOWN, telemetry.heading)
 
@@ -509,7 +509,7 @@ class TestOdometer(MRCSTestCase):
     def test_detection_down_forward(self):
         obj1 = self.__moving(Orientation.BACKWARDS, Direction.FORWARD)
 
-        telemetry = obj1.detection_telemetry(self.__telemetry(0.05), test_now=self.__START + 0.5)
+        telemetry = obj1.correction_on_detection(self.__telemetry(0.05), test_now=self.__START + 0.5)
         self.assertEqual(0.02, telemetry.block_offset)  # dof
 
 
@@ -517,7 +517,7 @@ class TestOdometer(MRCSTestCase):
         obj1 = self.__moving(Orientation.FORWARDS, Direction.FORWARD)
         obj1.route_update(None)  # length unknown
 
-        telemetry = obj1.detection_telemetry(self.__telemetry(0.55), test_now=self.__START + 0.5)
+        telemetry = obj1.correction_on_detection(self.__telemetry(0.55), test_now=self.__START + 0.5)
         self.assertEqual(0.6, telemetry.block_offset)  # not corrected: 0.55 + 0.1 x 0.5
 
 
@@ -603,7 +603,7 @@ class TestOdometer(MRCSTestCase):
         # no detection, and the crossing back into BLK1 is estimated by the odometer
         obj1 = self.__moving(Orientation.FORWARDS, Direction.FORWARD)
 
-        telemetry = obj1.detection_telemetry(self.__telemetry(0.57), test_now=self.__START + 1)
+        telemetry = obj1.correction_on_detection(self.__telemetry(0.57), test_now=self.__START + 1)
         self.assertEqual(('BLK1', 0.58), (telemetry.block_label, telemetry.block_offset))
 
         telemetry = obj1.timed_update_telemetry(telemetry, test_now=self.__START + 1.5)  # + 0.05

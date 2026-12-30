@@ -18,6 +18,7 @@ EXAMPLES
 mrcs_control_telemetry_client -v -i4 -l
 
 SEE ALSO
+mrcs_control_telemetry_conf
 mrcs_control_telemetry_service
 """
 

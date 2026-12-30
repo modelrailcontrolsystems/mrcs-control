@@ -100,8 +100,8 @@ class Odometer(object):
         return self.__distance_telemetry(telemetry)
 
 
-    def detection_telemetry(self, telemetry: PersistentMPUTelemetry,
-                            test_now: float | None = None) -> PersistentMPUTelemetry:
+    def correction_on_detection(self, telemetry: PersistentMPUTelemetry,
+                                test_now: float | None = None) -> PersistentMPUTelemetry:
         """
         The leading pickup of the MPU has been detected in the next block - the offset is corrected to the
         transit point. If the transit point is unknown, the odometer is not corrected.
