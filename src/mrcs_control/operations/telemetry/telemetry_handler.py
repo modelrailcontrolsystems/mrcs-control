@@ -31,6 +31,7 @@ from mrcs_core.navigation.navigation import Heading, Orientation
 from mrcs_core.operations.node_command import CommandException
 from mrcs_core.operations.telemetry.telemetry_action import TelemetryAction
 from mrcs_core.operations.telemetry.telemetry_command import TelemetryCommand
+from mrcs_core.operations.telemetry.telemetry_conf import TelemetryConf
 from mrcs_core.operations.telemetry.telemetry_response import TelemetryResponse
 from mrcs_core.sys.logging import Logging
 
@@ -42,21 +43,21 @@ class TelemetryHandler(object):
     a helper class for managing telemetry data
     """
 
-    __DETECTION_SPEED_LIMIT = 25.0  # world kph
-    __TRANSIT_TOLERANCE = 0.150  # metres
-
 
     @classmethod
-    def construct(cls, layout: Layout, inventory: Inventory, publish_update_message: Callable) -> Self:
+    def construct(cls, conf: TelemetryConf, layout: Layout, inventory: Inventory,
+                  publish_update_message: Callable) -> Self:
         planner = RoutePlanner.construct(layout)
         planner.initialise()
 
-        return cls(planner, inventory, publish_update_message)
+        return cls(conf, planner, inventory, publish_update_message)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, planner: RoutePlanner, inventory: Inventory, publish_update_message: Callable):
+    def __init__(self, conf: TelemetryConf, planner: RoutePlanner, inventory: Inventory,
+                 publish_update_message: Callable):
+        self.__conf = conf
         self.__planner = planner
         self.__inventory = inventory
         self.__publish_update_message = publish_update_message
@@ -215,24 +216,25 @@ class TelemetryHandler(object):
 
             # a stationary MPU cannot cross a boundary - this is a phantom from an MPU straddling a boundary
             if odometer.model_ms_speed == 0.0:
-                self.logger.info(f'--- detection rejected - stationary: {detection}')
+                self.logger.info(f'--- correction rejected - stationary: {detection}')
                 continue
 
             # correct only at low speed - a correction at speed locks in the lag of the reported speed
-            if not odometer.is_slow_moving(self.__DETECTION_SPEED_LIMIT):
-                self.logger.info(f'--- detection rejected - too fast: {detection}')
+            if not odometer.is_slow_moving(self.conf.detection_speed_limit):
+                self.logger.info(f'--- correction rejected - too fast: {detection}')
                 continue
 
             # reject phantom transits - an MPU straddling a boundary bridges the detectors of its blocks
-            if not odometer.is_plausible_transit(existing_telemetry, self.__TRANSIT_TOLERANCE):
-                self.logger.info(f'--- detection rejected - implausible transit: {detection}')
+            if not odometer.is_plausible_transit(existing_telemetry, self.conf.transit_tolerance):
+                self.logger.info(f'--- correction rejected - implausible transit: {detection}')
                 continue
 
-            self.logger.info(f'+++ detection accepted: {detection}')
+            if not self.conf.perform_corrections:
+                self.logger.info(f'--- correction inhibited: {detection}')
+                continue
 
-            # correct the odometer to the detection point - the centre of the MPU may already be beyond the
-            # boundary, where the detection point is behind the centre
-            new_telementry = odometer.detection_telemetry(existing_telemetry)
+            self.logger.info(f'+++ correction accepted: {detection}')
+            new_telementry = odometer.correction_on_detection(existing_telemetry)
             new_telementry = self.__block_crossing(odometer, new_telementry)
 
             self.__save_and_publish_changes(existing_telemetry, new_telementry)
@@ -393,6 +395,11 @@ class TelemetryHandler(object):
     # ----------------------------------------------------------------------------------------------------------------
 
     @property
+    def conf(self):
+        return self.__conf
+
+
+    @property
     def planner(self):
         return self.__planner
 
@@ -420,5 +427,6 @@ class TelemetryHandler(object):
         occupants = '{' + ', '.join(f'{key}:{value}' for key, value in self.__occupants.items()) + '}'
         odometers = '{' + ', '.join(f'{key}:{value}' for key, value in self.__odometers.items()) + '}'
 
-        return (f'TelemetryHandler:{{turnouts:{turnouts}, orientations:{orientations}, occupants:{occupants}, '
-                f'odometers:{odometers}}}')
+        return (
+            f'TelemetryHandler:{{conf:{self.conf}, turnouts:{turnouts}, orientations:{orientations}, '
+            f'occupants:{occupants}, odometers:{odometers}}}')

@@ -25,6 +25,7 @@ mrcs_control_telemetry_service -v -r -d -n 100
 
 SEE ALSO
 mrcs_control_telemetry_client
+mrcs_control_telemetry_conf
 """
 
 import sys
@@ -35,6 +36,7 @@ from mrcs_control.operations.telemetry.telemetry_node import TelemetryNode
 from mrcs_core.data.json import JSONify
 from mrcs_core.inventory.inventory_conf import InventoryConf
 from mrcs_core.layout.layout_conf import LayoutConf
+from mrcs_core.operations.telemetry.telemetry_conf import TelemetryConf
 from mrcs_core.sys.host import Host
 from mrcs_core.sys.logging import Logging
 
@@ -61,6 +63,10 @@ if __name__ == '__main__':
     logger.info(f'mode: {args.mode.value}')
 
     message_handler = on_message if args.verbose else None
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    conf = TelemetryConf.load(Host)
 
     # ----------------------------------------------------------------------------------------------------------------
 
@@ -93,7 +99,7 @@ if __name__ == '__main__':
     # ----------------------------------------------------------------------------------------------------------------
 
     try:
-        node = TelemetryNode(args.mode.value, layout, inventory, args.reporting_interval, on_message=message_handler)
+        node = TelemetryNode(args.mode.value, conf, layout, inventory, on_message=message_handler)
 
         if args.clean:
             node.clean()

@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+
+"""
+Created on 30 Dec 2026
+
+@author: Bruno Beloff (bbeloff@me.com)
+
+source repo: mrcs_control
+
+DESCRIPTION
+A tool for configuring the telemetry service.
+
+If the --set-defaults argument is used, then any other setting argument is ignored. Where the factory default settings
+are used, no configuration file is required and any existing file is deleted.
+
+Note that the mrcs_control_telemetry_service must be restarted for changes to take effect.
+
+SYNOPSIS
+mrcs_control_telemetry_conf [-h] [-i INDENT] [-v] [--version] [-sd SET_DETECTION_SPEED_LIMIT]
+[-st SET_TRANSIT_TOLLERANCE] [-sc SET_PERFORM_CORRECTIONS] [-sr SET_REPORTING_INTERVAL] [-d]
+
+EXAMPLES
+mrcs_control_telemetry_conf -v -i4 -sc 0
+mrcs_control_telemetry_conf -d
+
+FILES
+~/MRCS/conf/telemetry_conf.json
+
+SEE ALSO
+mrcs_control_telemetry_client
+mrcs_control_telemetry_service
+"""
+
+from mrcs_control.cli.args.telemetry_conf_args import TelemetryConfArgs
+from mrcs_core.data.json import JSONify
+from mrcs_core.operations.telemetry.telemetry_conf import TelemetryConf
+from mrcs_core.sys.host import Host
+from mrcs_core.sys.logging import Logging
+
+
+# --------------------------------------------------------------------------------------------------------------------
+
+if __name__ == '__main__':
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    args = TelemetryConfArgs('a tool for configuring the telemetry service')
+
+    Logging.config('mrcs_control_telemetry_conf', verbose=args.verbose)
+    logger = Logging.getLogger()
+    logger.info(f'args: {args}')
+
+    conf = TelemetryConf.load(Host)
+
+    # ----------------------------------------------------------------------------------------------------------------
+
+    if args.set_defaults:
+        TelemetryConf.delete(Host)
+        exit(0)
+
+    if args.set_detection_speed_limit:
+        conf.detection_speed_limit = args.detection_speed_limit
+
+    if args.set_transit_tolerance:
+        conf.transit_tolerance = args.transit_tolerance
+
+    if args.set_perform_corrections:
+        conf.perform_corrections = args.perform_corrections
+
+    if args.set_reporting_interval:
+        conf.reporting_interval = args.reporting_interval
+
+    if args.is_update():
+        conf.save(Host)
+
+    print(JSONify.dumps(conf, indent=args.indent))
