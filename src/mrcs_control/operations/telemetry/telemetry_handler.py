@@ -221,7 +221,7 @@ class TelemetryHandler(object):
 
             # correct only at low speed - a correction at speed locks in the lag of the reported speed
             if not odometer.is_slow_moving(self.conf.detection_speed_limit):
-                self.logger.info(f'--- correction rejected - too fast: {detection}')
+                self.logger.info(f'--- correction rejected - above detection speed limit: {detection}')
                 continue
 
             # reject phantom transits - an MPU straddling a boundary bridges the detectors of its blocks
@@ -233,7 +233,8 @@ class TelemetryHandler(object):
                 self.logger.info(f'--- correction inhibited: {detection}')
                 continue
 
-            self.logger.info(f'+++ correction accepted: {detection}')
+            self.logger.info(f'+++ correction applied: {detection}')
+
             new_telementry = odometer.correction_on_detection(existing_telemetry)
             new_telementry = self.__block_crossing(odometer, new_telementry)
 
