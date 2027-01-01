@@ -53,12 +53,12 @@ class PersistentBlockStatus(BlockStatus, BlockPersistence, PersistentObject):
 
     @classmethod
     def narrow(cls, block: BlockStatus) -> Self:
-        return cls(block.label, block.address, block.heading, block.voltage)
+        return cls(block.label, block.address, block.heading, block.voltage, block.rec_time)
 
 
     @classmethod
     def construct_from_db(cls, row, *child_rows) -> Self:
-        label, shortform_address, db_heading, db_voltage = row
+        label, shortform_address, db_heading, db_voltage, rec_time = row
 
         address = BlockAddress.construct_from_shortform(shortform_address)
         heading = Heading[db_heading]
@@ -69,14 +69,14 @@ class PersistentBlockStatus(BlockStatus, BlockPersistence, PersistentObject):
         if occupants and voltage == BlockVoltage.FREE_WITH_VOLTAGE:
             voltage = BlockVoltage.OCCUPIED_WITH_VOLTAGE  # correct for out-of-sync data collection
 
-        return cls(label, address, heading, voltage, *occupants)
+        return cls(label, address, heading, voltage, rec_time, *occupants)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, label: str, address: BlockAddress, heading: Heading, voltage: BlockVoltage,
+    def __init__(self, label: str, address: BlockAddress, heading: Heading, voltage: BlockVoltage, rec_time: float,
                  *occupants: BlockOccupant):
-        super().__init__(label, address, heading, voltage, *occupants)
+        super().__init__(label, address, heading, voltage, rec_time, *occupants)
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -95,7 +95,7 @@ class PersistentBlockStatus(BlockStatus, BlockPersistence, PersistentObject):
     # ----------------------------------------------------------------------------------------------------------------
 
     def as_db_insert(self):
-        return self.label, self.address.shortform, self.heading.name, self.voltage.name
+        return self.label, self.address.shortform, self.heading.name, self.voltage.name, self.rec_time
 
 
     def as_db_update(self):

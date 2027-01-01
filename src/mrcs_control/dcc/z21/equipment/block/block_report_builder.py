@@ -15,6 +15,7 @@ https://www.z21.eu/en/products/z21
 """
 
 import struct
+import time
 
 from mrcs_control.dcc.z21.command.dataset import Dataset
 from mrcs_control.dcc.z21.equipment.block.z21_block_occupant import Z21BlockOccupant
@@ -34,6 +35,7 @@ class BlockReportBuilder(object):
 
     @classmethod
     def construct_from_dataset(cls, dataset: Dataset) -> BlockVoltageReport | BlockOccupancyReport:
+        now = time.time()
         data = dataset.data
 
         if len(data) != 10:
@@ -48,11 +50,11 @@ class BlockReportBuilder(object):
 
         if msg_type == 0x01:
             voltage = BlockVoltage(value_1)
-            return BlockVoltageReport(id, voltage)
+            return BlockVoltageReport(id, voltage, now)
 
         occupant_group = msg_type & 0x0f
-        occupant1 = Z21BlockOccupant.construct_from_data(value_1)
-        occupant2 = Z21BlockOccupant.construct_from_data(value_2)
+        occupant1 = Z21BlockOccupant.construct_from_data(value_1, now)
+        occupant2 = Z21BlockOccupant.construct_from_data(value_2, now)
         occupants = sorted([occupant for occupant in (occupant1, occupant2) if occupant.has_mpu_address()])
 
         return BlockOccupancyReport(id, occupant_group, occupants)
