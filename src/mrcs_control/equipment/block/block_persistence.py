@@ -68,6 +68,7 @@ class BlockPersistence(PersistentObject, ABC):
             block_label TEXT, 
             mpu_address TEXT, 
             orientation TEXT,
+            rec_time REAL NOT NULL DEFAULT (unixepoch('subsec')),
             CONSTRAINT pk_{table} PRIMARY KEY (block_label, mpu_address),
             FOREIGN KEY (block_label) REFERENCES {cls.block_table()}(label) ON DELETE CASCADE)
             '''
@@ -106,7 +107,7 @@ class BlockPersistence(PersistentObject, ABC):
             return []
 
         table = cls.occupant_table()
-        sql = f'SELECT block_label, mpu_address, orientation FROM {table}'
+        sql = f'SELECT block_label, mpu_address, orientation, rec_time FROM {table}'
         client.execute(sql)
         occupant_rows = client.fetchall()
 
@@ -131,7 +132,7 @@ class BlockPersistence(PersistentObject, ABC):
             return None
 
         table = cls.occupant_table()
-        sql = f'SELECT mpu_address, orientation FROM {table} WHERE block_label = ?'
+        sql = f'SELECT mpu_address, orientation, rec_time FROM {table} WHERE block_label = ?'
         client.execute(sql, data=(label,))
         occupant_rows = client.fetchall()
 
@@ -153,7 +154,7 @@ class BlockPersistence(PersistentObject, ABC):
         label = block_row[0]
 
         table = cls.occupant_table()
-        sql = f'SELECT mpu_address, orientation FROM {table} WHERE block_label = ?'
+        sql = f'SELECT mpu_address, orientation, rec_time FROM {table} WHERE block_label = ?'
         client.execute(sql, data=(label,))
         occupant_rows = client.fetchall()
 
@@ -191,7 +192,7 @@ class BlockPersistence(PersistentObject, ABC):
 
             table = cls.occupant_table()
             for occupant in item.children():
-                sql = f'INSERT INTO {table} (block_label, mpu_address, orientation) VALUES (?, ?, ?)'
+                sql = f'INSERT INTO {table} (block_label, mpu_address, orientation, rec_time) VALUES (?, ?, ?, ?)'
                 client.execute(sql, data=(label, *occupant.as_db_insert()))
 
             client.txCOMMIT()
@@ -220,7 +221,7 @@ class BlockPersistence(PersistentObject, ABC):
                 raise KeyError(f'no BlockStatus with address {report.address.shortform}')
 
             table = cls.occupant_table()
-            sql = f'SELECT mpu_address, orientation FROM {table} WHERE block_label = ?'
+            sql = f'SELECT mpu_address, orientation, rec_time FROM {table} WHERE block_label = ?'
             client.execute(sql, data=(block_row[0],))
             occupant_rows = client.fetchall()
 
@@ -257,8 +258,9 @@ class BlockPersistence(PersistentObject, ABC):
                 client.execute(sql, data=(label,))
 
             for occupant in report.occupants:
-                sql = f'INSERT INTO {occupant_table} (block_label, mpu_address, orientation) VALUES (?, ?, ?)'
-                client.execute(sql, data=(label, occupant.mpu_address, occupant.orientation.name))
+                sql = (f'INSERT INTO {occupant_table} (block_label, mpu_address, orientation, rec_time) '
+                       f'VALUES (?, ?, ?, ?)')
+                client.execute(sql, data=(label, occupant.mpu_address, occupant.orientation.name, occupant.rec_time))
 
             status = cls.find(label)
             if status is None:

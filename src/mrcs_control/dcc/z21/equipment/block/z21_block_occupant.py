@@ -16,6 +16,8 @@ https://github.com/botmonster/z21aio/tree/main
 https://gitlab.com/z21-fpm/z21_python
 """
 
+import time
+
 from mrcs_core.equipment.block.block_occupant import BlockOccupant
 from mrcs_core.navigation.navigation import Orientation
 
@@ -31,8 +33,7 @@ class Z21BlockOccupant(object):
     @classmethod
     def construct_from_data(cls, data: int) -> BlockOccupant:
         mpu_address = data & 0x3fff
+        orientation = Orientation((data >> 14) & 0x0003)  # may raise ValueError
+        now = time.time()
 
-        # may raise ValueError
-        orientation = Orientation((data >> 14) & 0x0003)
-
-        return BlockOccupant(mpu_address, orientation)
+        return BlockOccupant(mpu_address, orientation, now)
