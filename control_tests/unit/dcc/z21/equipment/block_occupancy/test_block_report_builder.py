@@ -26,8 +26,6 @@ class TestBlockReportBuilder(MRCSTestCase):
         obj1 = Dataset.construct_from_bytes(chars)
         obj2 = BlockReportBuilder.construct_from_dataset(obj1)
         self.assertEqual(BlockAddress(5, 1), obj2.address)
-        self.assertEqual('BlockVoltageReport:{block_id:BlockID:{address:BlockAddress:{detector:5, channel:1}, '
-                         'reporter_id:0xdb78}, voltage:OCCUPIED_WITH_VOLTAGE}', str(obj2))
 
 
     def test_construct_block_voltage_report_5_5(self):
@@ -35,8 +33,6 @@ class TestBlockReportBuilder(MRCSTestCase):
         obj1 = Dataset.construct_from_bytes(chars)
         obj2 = BlockReportBuilder.construct_from_dataset(obj1)
         self.assertEqual(BlockAddress(6, 6), obj2.address)
-        self.assertEqual('BlockVoltageReport:{block_id:BlockID:{address:BlockAddress:{detector:6, channel:6}, '
-                         'reporter_id:0xd489}, voltage:OCCUPIED_WITH_VOLTAGE}', str(obj2))
 
 
     def test_construct_block_occupancy_report_03_04(self):

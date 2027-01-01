@@ -58,7 +58,8 @@ class BlockPersistence(PersistentObject, ABC):
             label TEXT PRIMARY KEY, 
             address TEXT UNIQUE, 
             heading TEXT, 
-            voltage TEXT)
+            voltage TEXT,
+            rec_time REAL NOT NULL DEFAULT (unixepoch('subsec')))
             '''
         client.execute(sql)
 
@@ -99,7 +100,7 @@ class BlockPersistence(PersistentObject, ABC):
         client = DbClient.instance(cls.db_name())
 
         table = cls.block_table()
-        sql = f'SELECT label, address, heading, voltage FROM {table} ORDER BY label'
+        sql = f'SELECT label, address, heading, voltage, rec_time FROM {table} ORDER BY label'
         client.execute(sql)
         block_rows = client.fetchall()
 
@@ -124,7 +125,7 @@ class BlockPersistence(PersistentObject, ABC):
         client = DbClient.instance(cls.db_name())
 
         table = cls.block_table()
-        sql = f'SELECT label, address, heading, voltage FROM {table} WHERE label = ?'
+        sql = f'SELECT label, address, heading, voltage, rec_time FROM {table} WHERE label = ?'
         client.execute(sql, data=(label,))
         block_row = client.fetchone()
 
@@ -144,7 +145,7 @@ class BlockPersistence(PersistentObject, ABC):
         client = DbClient.instance(cls.db_name())
 
         table = cls.block_table()
-        sql = f'SELECT label, address, heading, voltage FROM {table} WHERE address = ?'
+        sql = f'SELECT label, address, heading, voltage, rec_time FROM {table} WHERE address = ?'
         client.execute(sql, data=(address.shortform,))
         block_row = client.fetchone()
 
@@ -185,7 +186,7 @@ class BlockPersistence(PersistentObject, ABC):
             label = item.as_db_insert()[0]
 
             table = cls.block_table()
-            sql = f'REPLACE INTO {table} (label, address, heading, voltage) VALUES (?, ?, ?, ?)'
+            sql = f'REPLACE INTO {table} (label, address, heading, voltage, rec_time) VALUES (?, ?, ?, ?, ?)'
             client.execute(sql, data=item.as_db_insert())
 
             # any existing occupants and turnouts for the block are deleted by cascade on REPLACE
@@ -210,10 +211,10 @@ class BlockPersistence(PersistentObject, ABC):
             client.txIMMEDIATE()
 
             table = cls.block_table()
-            sql = f'UPDATE {table} SET voltage = ? WHERE address = ?'
-            client.execute(sql, data=(report.voltage.name, report.address.shortform))
+            sql = f'UPDATE {table} SET voltage = ?, rec_time = ? WHERE address = ?'
+            client.execute(sql, data=(report.voltage.name, report.rec_time, report.address.shortform))
 
-            sql = f'SELECT label, address, heading, voltage FROM {table} WHERE address = ?'
+            sql = f'SELECT label, address, heading, voltage, rec_time FROM {table} WHERE address = ?'
             client.execute(sql, data=(report.address.shortform,))
             block_row = client.fetchone()
 

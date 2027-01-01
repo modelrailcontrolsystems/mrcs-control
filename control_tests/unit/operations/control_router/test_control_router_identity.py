@@ -55,7 +55,10 @@ class TestControlRouterIdentity(MRCSTestCase):
 
 
     def test_identity_block_voltage(self):
-        obj1 = BlockVoltageReport(BlockID(BlockAddress(1, 2), 3), BlockVoltage.FREE_NO_VOLTAGE)
+        block_id = BlockID(BlockAddress(1, 2), 3)
+        rec_time = 1234567.8912
+
+        obj1 = BlockVoltageReport(block_id, BlockVoltage.FREE_NO_VOLTAGE, rec_time)
         obj2 = ControlRouterIdentity.broadcast_id(obj1)
         self.assertEqual('EquipmentIdentifier:{equipment_type:CRT, sector_number:None, serial_number:BLOCK{7}}',
                          str(obj2))

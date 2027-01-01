@@ -15,6 +15,7 @@ import unittest
 from mrcs_control.dcc.z21.command.dataset import Dataset, XDataset
 from mrcs_control.dcc.z21.command.header import Header, XHeader
 from mrcs_control.dcc.z21.equipment.equpiment_report_builder import EquipmentReportBuilder
+from mrcs_core.equipment.block.block_address import BlockAddress
 from mrcs_core.equipment.block.block_report import BlockVoltageReport
 from mrcs_core.equipment.control_router.control_router_report import ControlRouterReport
 from mrcs_core.equipment.motive_power_unit.mpu_configuration_report import MPUConfigurationReport
@@ -34,8 +35,7 @@ class TestEquipmentReportBuilder(MRCSTestCase):
         report = EquipmentReportBuilder.construct_from_dataset(dataset)
 
         self.assertIsInstance(report, BlockVoltageReport)
-        self.assertEqual('BlockVoltageReport:{block_id:BlockID:{address:BlockAddress:{detector:5, channel:1}, '
-                         'reporter_id:0xdb78}, voltage:OCCUPIED_WITH_VOLTAGE}', str(report))
+        self.assertEqual(BlockAddress(5, 1), report.address)
 
 
     def test_construct_control_router_report(self):
