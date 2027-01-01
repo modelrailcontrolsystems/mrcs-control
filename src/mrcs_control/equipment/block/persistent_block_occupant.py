@@ -34,20 +34,20 @@ class PersistentBlockOccupant(BlockOccupant, BlockPersistence, PersistentObject)
 
     @classmethod
     def narrow(cls, occupant: BlockOccupant) -> Self:
-        return cls(occupant.mpu_address, occupant.orientation)
+        return cls(occupant.mpu_address, occupant.orientation, occupant.rec_time)
 
 
     @classmethod
     def construct_from_db(cls, row, *child_rows) -> Self:
-        mpu_address, orientation = row
+        mpu_address, orientation, rec_time = row
 
-        return cls(int(mpu_address), Orientation[orientation])
+        return cls(int(mpu_address), Orientation[orientation], rec_time)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, address: int, orientation: Orientation):
-        super().__init__(address, orientation)
+    def __init__(self, address: int, orientation: Orientation, rec_time: float):
+        super().__init__(address, orientation, rec_time)
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -59,7 +59,7 @@ class PersistentBlockOccupant(BlockOccupant, BlockPersistence, PersistentObject)
     # ----------------------------------------------------------------------------------------------------------------
 
     def as_db_insert(self):
-        return self.mpu_address, self.orientation.name
+        return self.mpu_address, self.orientation.name, self.rec_time
 
 
     def as_db_update(self):

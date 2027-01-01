@@ -161,7 +161,7 @@ class Odometer(object):
 
         self.__model_ms_speed = latest_model_ms_speed
         self.__distance = self.distance + distance  # unrounded - see __distance_telemetry
-        self.__rec_time = round(now, 3)
+        self.__rec_time = round(now, 3)  # TODO: use a setter to do the rounding
 
 
     def is_slow_moving(self, speed_limit: float) -> bool:
