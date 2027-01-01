@@ -46,7 +46,7 @@ class Odometer(object):
     @classmethod
     def construct(cls, mpu: MPU, current_block_label: str, orientation: Orientation) -> Self:
         now = time.time()
-        return cls(mpu, current_block_label, None, None, orientation, Direction.UNKNOWN, 0.0, 0.0, round(now, 3))
+        return cls(mpu, current_block_label, None, None, orientation, Direction.UNKNOWN, 0.0, 0.0, now)
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -62,7 +62,7 @@ class Odometer(object):
         self.__direction = direction  # direction of motion
         self.__model_ms_speed = model_ms_speed  # metres per second
         self.__distance = distance  # metres
-        self.__rec_time = rec_time  # timestamp
+        self.__rec_time = round(rec_time, 3)  # timestamp
 
 
     def __eq__(self, other: Any) -> bool:
@@ -112,7 +112,7 @@ class Odometer(object):
             return self.timed_update_telemetry(telemetry, test_now=test_now)
 
         self.__distance = 0.0
-        self.__rec_time = round(time.time() if test_now is None else test_now, 3)
+        self.rec_time = time.time() if test_now is None else test_now
 
         return PersistentMPUTelemetry(self.mpu.label, self.current_block_label, Datum.round(transit_position),
                                       self.world_kph_speed, self.heading)
@@ -161,7 +161,7 @@ class Odometer(object):
 
         self.__model_ms_speed = latest_model_ms_speed
         self.__distance = self.distance + distance  # unrounded - see __distance_telemetry
-        self.__rec_time = round(now, 3)  # TODO: use a setter to do the rounding
+        self.rec_time = now
 
 
     def is_slow_moving(self, speed_limit: float) -> bool:
@@ -261,7 +261,7 @@ class Odometer(object):
         distance = self.model_ms_speed * elapsed_time
 
         self.__distance = self.distance + distance  # unrounded - see __distance_telemetry
-        self.__rec_time = round(now, 3)
+        self.rec_time = now
 
 
     def power_off(self, test_now: float | None = None) -> None:
@@ -275,7 +275,7 @@ class Odometer(object):
 
         self.__model_ms_speed = 0.0
         self.__distance = self.distance + distance  # unrounded - see __distance_telemetry
-        self.__rec_time = round(now, 3)
+        self.rec_time = now
 
 
     def route_update(self, route: RouteToNext | None) -> None:
@@ -379,10 +379,15 @@ class Odometer(object):
         return self.__rec_time
 
 
+    @rec_time.setter
+    def rec_time(self, rec_time: float):
+        self.__rec_time = round(rec_time, 3)
+
+
     # ----------------------------------------------------------------------------------------------------------------
 
     def __str__(self, *args, **kwargs):
         return (f'Odometer:{{mpu:{self.mpu.label}, current_block_label:{self.current_block_label}, '
                 f'current_block_length:{self.current_block_length}, next_block_label:{self.next_block_label}, '
                 f'orientation:{self.orientation}, direction:{self.direction}, model_ms_speed:{self.model_ms_speed}, '
-                f'distance:{round(self.distance, 3)}, rec_time:{round(self.rec_time, 3)}}}')
+                f'distance:{round(self.distance, 3)}, rec_time:{self.rec_time}}}')
