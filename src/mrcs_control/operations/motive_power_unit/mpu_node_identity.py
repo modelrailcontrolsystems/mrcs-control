@@ -20,7 +20,7 @@ class MPUNodeSerial(IntEnum, metaclass=MetaEnum):
     """
 
     NODE = 1
-    MPU_STATUS = 2
+    BROADCAST = 2
 
 
     # ----------------------------------------------------------------------------------------------------------------

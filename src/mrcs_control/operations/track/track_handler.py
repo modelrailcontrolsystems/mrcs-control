@@ -3,7 +3,7 @@ Created on 11 Dec 2026
 
 @author: Bruno Beloff (bbeloff@me.com)
 
-A helper class for managing track messages
+A helper class for handling track reports
 """
 
 from typing import Callable
@@ -23,9 +23,9 @@ from mrcs_core.sys.host import Host
 
 # --------------------------------------------------------------------------------------------------------------------
 
-class TrackMessageHandler(object):
+class TrackHandler(object):
     """
-    a service that manages alert messages
+    a helper class for handling track reports
     """
 
 
@@ -79,6 +79,7 @@ class TrackMessageHandler(object):
             status = PersistentBlockStatus.update_from_block_occupancy_report(report, reset_occupants)
 
         # publish only when the occupants are complete
+        # TODO: this is one reason why the occupancy reports must be timestamped!
         if report.is_final_group:
             self.publish_update_message(status)
 
