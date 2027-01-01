@@ -20,7 +20,7 @@ class TrackNodeSerial(IntEnum, metaclass=MetaEnum):
     """
 
     NODE = 1
-    TRACK_STATUS = 2
+    BROADCAST = 2
     ALERT = 3
 
 
