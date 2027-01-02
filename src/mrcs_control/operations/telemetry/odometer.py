@@ -71,7 +71,7 @@ class Odometer(object):
                     self.current_block_length == other.current_block_length and
                     self.next_block_label == other.next_block_label and self.orientation == other.orientation and
                     self.direction == other.direction and self.model_ms_speed == other.model_ms_speed and
-                    self.distance == other.distance and self.rec_time == other.rec_time)
+                    self.distance == other.distance)
         except (AttributeError, TypeError):
             return False
 

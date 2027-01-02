@@ -59,7 +59,7 @@ class TestMPUPersistence(DbTestCase):
     @classmethod
     def __save_mpu(cls, label: str, mpu_address: int) -> PersistentMPUStatus:
         obj = PersistentMPUStatus(label, mpu_address, MPUFunctions.construct_from_jdict('+-+'),
-                                  12, 7, 3.6, Direction.FORWARD)
+                                  12, 7, 3.6, Direction.FORWARD, 1234.5678)
         obj.save()
 
         return obj
@@ -101,8 +101,8 @@ class TestMPUPersistence(DbTestCase):
     def test_find(self):
         self.__setup_db()
         obj = PersistentMPUStatus.find('DB59')
-        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, throttle:None, '
-                         'reported_speed:None, world_kph_speed:None, direction:UNKNOWN{2}}', str(obj))
+        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, throttle:0, '
+                         'reported_speed:0, world_kph_speed:0.0, direction:UNKNOWN{2}, rec_time:0.0}', str(obj))
 
 
     def test_find_not_found(self):
@@ -149,7 +149,7 @@ class TestMPUPersistence(DbTestCase):
         self.__setup_db()
         obj1 = self.__find('DB59')
         obj2 = PersistentMPUStatus(obj1.label, obj1.mpu_address, MPUFunctions.construct_from_jdict('++-'),
-                                   20, 15, 7.5, Direction.REVERSE)
+                                   20, 15, 7.5, Direction.REVERSE, 1234.5678)
         obj2.save()
 
         obj3 = PersistentMPUStatus.find('DB59')
@@ -173,7 +173,7 @@ class TestMPUPersistence(DbTestCase):
 
         obj1 = PersistentMPUStatus.update_from_configuration_report(report)
         self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:+-+, throttle:12, '
-                         'reported_speed:None, world_kph_speed:None, direction:REVERSE{1}}', str(obj1))
+                         'reported_speed:0, world_kph_speed:0.0, direction:REVERSE{1}, rec_time:0.0}', str(obj1))
 
         obj2 = PersistentMPUStatus.find('DB59')
         self.assertEqual(obj1, obj2)
@@ -209,11 +209,12 @@ class TestMPUPersistence(DbTestCase):
 
     def test_update_from_decoder_report(self):
         self.__setup_db()
-        report = MPUDecoderReport(5, 456, 789, 171, 90, 5)
+        report = MPUDecoderReport(5, 456, 789, 171, 90, 5, 1234.5678)
 
         obj1 = PersistentMPUStatus.update_from_decoder_report(report, 45.9)
-        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, throttle:None, '
-                         'reported_speed:90, world_kph_speed:45.9, direction:UNKNOWN{2}}', str(obj1))
+        self.assertEqual('PersistentMPUStatus:{label:DB59, mpu_address:5, functions:, throttle:0, '
+                         'reported_speed:90, world_kph_speed:45.9, direction:UNKNOWN{2}, rec_time:1234.568}',
+                         str(obj1))
 
         obj2 = PersistentMPUStatus.find('DB59')
         self.assertEqual(obj1, obj2)
@@ -222,7 +223,7 @@ class TestMPUPersistence(DbTestCase):
     def test_update_from_decoder_report_preserves_configuration(self):
         self.__setup_db()
         obj1 = self.__save_mpu('CL60', 4)
-        report = MPUDecoderReport(4, 456, 789, 171, 90, 5)
+        report = MPUDecoderReport(4, 456, 789, 171, 90, 5, 1234.5678)
 
         obj2 = PersistentMPUStatus.update_from_decoder_report(report, 45.9)
         self.assertEqual(obj1.functions, obj2.functions)
@@ -232,7 +233,7 @@ class TestMPUPersistence(DbTestCase):
 
     def test_update_from_decoder_report_not_found(self):
         self.__setup_db()
-        report = MPUDecoderReport(99, 456, 789, 171, 90, 5)
+        report = MPUDecoderReport(99, 456, 789, 171, 90, 5, 1234.5678)
 
         with self.assertRaises(KeyError):
             PersistentMPUStatus.update_from_decoder_report(report, 45.9)
@@ -257,20 +258,20 @@ class TestMPUPersistence(DbTestCase):
 
     def test_narrow(self):
         obj1 = MPUStatus('CL60', 4, MPUFunctions.construct_from_jdict('+-+'),
-                         12, 7, 3.6, Direction.FORWARD)
+                         12, 7, 3.6, Direction.FORWARD, 1234.5678)
         obj2 = PersistentMPUStatus.narrow(obj1)
         self.assertIsInstance(obj2, PersistentMPUStatus)
         self.assertEqual(obj1, obj2)
 
 
     def test_construct_from_db(self):
-        obj = PersistentMPUStatus.construct_from_db(['CL60', 4, '+-+', 12, 7, 3.6, 'FORWARD'])
+        obj = PersistentMPUStatus.construct_from_db(['CL60', 4, '+-+', 12, 7, 3.6, 'FORWARD', 1234.567])
         self.assertEqual('PersistentMPUStatus:{label:CL60, mpu_address:4, functions:+-+, throttle:12, '
-                         'reported_speed:7, world_kph_speed:3.6, direction:FORWARD{0}}', str(obj))
+                         'reported_speed:7, world_kph_speed:3.6, direction:FORWARD{0}, rec_time:1234.567}', str(obj))
 
 
     def test_construct_from_db_nulls(self):
-        obj = PersistentMPUStatus.construct_from_db(['CL60', 4, '', None, None, None, 'UNKNOWN'])
+        obj = PersistentMPUStatus.construct_from_db(['CL60', 4, '', None, None, None, 'UNKNOWN', 1234.567])
         self.assertEqual([], obj.functions.funcs)
         self.assertIsNone(obj.throttle)
         self.assertIsNone(obj.reported_speed)
@@ -278,13 +279,13 @@ class TestMPUPersistence(DbTestCase):
 
     def test_as_db_insert(self):
         obj = PersistentMPUStatus('CL60', 4, MPUFunctions.construct_from_jdict('+-+'),
-                                  12, 7, 3.6, Direction.FORWARD)
-        self.assertEqual(('CL60', 4, '+-+', 12, 7, 3.6, 'FORWARD'), obj.as_db_insert())
+                                  12, 7, 3.6, Direction.FORWARD, 1234.5678)
+        self.assertEqual(('CL60', 4, '+-+', 12, 7, 3.6, 'FORWARD', 1234.568), obj.as_db_insert())
 
 
     def test_as_db_update(self):
         obj = PersistentMPUStatus('CL60', 4, MPUFunctions.construct_from_jdict('+-+'),
-                                  12, 7, 3.6, Direction.FORWARD)
+                                  12, 7, 3.6, Direction.FORWARD, 1234.5678)
         with self.assertRaises(NotImplementedError):
             obj.as_db_update()
 

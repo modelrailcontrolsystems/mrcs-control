@@ -47,7 +47,8 @@ class TestOdometer(MRCSTestCase):
     @classmethod
     def __mpu_status(cls, model_ms_speed: float, direction: Direction):
         world_kph_speed = round(model_ms_speed * 532.8, 2)
-        return MPUStatus('EMT', 3, MPUFunctions([]), 0, 0, world_kph_speed, direction)
+        return MPUStatus('EMT', 3, MPUFunctions([]), 0, 0, world_kph_speed,
+                         direction, 1234.5678)
 
 
     @classmethod
@@ -136,9 +137,10 @@ class TestOdometer(MRCSTestCase):
 
 
     def test_status_update_speed_unrounded(self):
-        obj1 = Odometer(self.__mpu(), 'BLK1', 0.6, 'BLK2', Orientation.FORWARDS, Direction.FORWARD,
-                        0.0, 0.0, self.__START)
-        mpu_status = MPUStatus('EMT', 3, MPUFunctions([]), 0, 0, 9.2, Direction.FORWARD)
+        obj1 = Odometer(self.__mpu(), 'BLK1', 0.6, 'BLK2', Orientation.FORWARDS,
+                        Direction.FORWARD, 0.0, 0.0, self.__START)
+        mpu_status = MPUStatus('EMT', 3, MPUFunctions([]), 0, 0, 9.2,
+                               Direction.FORWARD, 1234.5678)
 
         obj1.status_update_telemetry(mpu_status, self.__telemetry(0.2), test_now=self.__START)
 

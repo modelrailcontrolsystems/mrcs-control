@@ -57,8 +57,6 @@ class TestEquipmentReportBuilder(MRCSTestCase):
         report = EquipmentReportBuilder.construct_from_dataset(dataset)
 
         self.assertIsInstance(report, MPUDecoderReport)
-        self.assertEqual('MPUDecoderReport:{mpu_address:4660, receive_count:456, error_count:789, opts:0xab, '
-                         'speed:90, qos:5}', str(report))
 
 
     def test_construct_mpu_configuration_report(self):

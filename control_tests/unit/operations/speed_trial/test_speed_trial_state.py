@@ -25,7 +25,8 @@ class TestSpeedTrialState(MRCSTestCase):
 
     @staticmethod
     def __mpu_status(reported_speed: int):
-        return MPUStatus('A', 1, MPUFunctions([]), 10, reported_speed, None, Direction.FORWARD)
+        return MPUStatus('A', 1, MPUFunctions([]), 10, reported_speed, 0.0,
+                         Direction.FORWARD, 1234.5678)
 
 
     @classmethod
@@ -224,9 +225,10 @@ class TestSpeedTrialState(MRCSTestCase):
 
     def test_str(self):
         obj1 = SpeedTrialState(direction=Direction.FORWARD, latest_mpu_status=self.__mpu_status(20))
-        self.assertEqual('SpeedTrialState:{node:STANDBY, direction:FORWARD{0}, latest_mpu_status:MPUStatus:'
-                         '{label:A, mpu_address:1, functions:, throttle:10, reported_speed:20, world_kph_speed:None, '
-                         'direction:FORWARD{0}}, speed_logs:None}', str(obj1))
+        self.assertEqual('SpeedTrialState:{node:STANDBY, direction:FORWARD{0}, latest_mpu_status:'
+                         'MPUStatus:{label:A, mpu_address:1, functions:, throttle:10, reported_speed:20, '
+                         'world_kph_speed:0.0, direction:FORWARD{0}, rec_time:1234.568}, speed_logs:None}',
+                         str(obj1))
 
 
     def test_str_new(self):
