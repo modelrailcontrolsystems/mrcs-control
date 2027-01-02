@@ -27,9 +27,9 @@ import statistics
 import time
 from typing import Any, Self
 
-from mrcs_control.equipment.motive_power_unit.persistent_mpu_telemetry import PersistentMPUTelemetry
 from mrcs_core.data.datum import Datum
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
+from mrcs_core.equipment.motive_power_unit.mpu_telemetry import MPUTelemetry
 from mrcs_core.inventory.motive_power_unit.mpu import MPU
 from mrcs_core.layout.route.route_to_next import RouteToNext
 from mrcs_core.navigation.navigation import Direction, Heading, Orientation
@@ -82,26 +82,26 @@ class Odometer(object):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def status_update_telemetry(self, mpu_status: MPUStatus, telemetry: PersistentMPUTelemetry,
-                                test_now: float | None = None) -> PersistentMPUTelemetry:
+    def status_update_telemetry(self, mpu_status: MPUStatus, telemetry: MPUTelemetry,
+                                test_now: float | None = None) -> MPUTelemetry:
         self.status_update(mpu_status, test_now=test_now)
         return self.__distance_telemetry(telemetry)
 
 
-    def timed_update_telemetry(self, telemetry: PersistentMPUTelemetry,
-                               test_now: float | None = None) -> PersistentMPUTelemetry:
+    def timed_update_telemetry(self, telemetry: MPUTelemetry,
+                               test_now: float | None = None) -> MPUTelemetry:
         self.timed_update(test_now=test_now)
         return self.__distance_telemetry(telemetry)
 
 
-    def power_off_telemetry(self, telemetry: PersistentMPUTelemetry,
-                            test_now: float | None = None) -> PersistentMPUTelemetry:
+    def power_off_telemetry(self, telemetry: MPUTelemetry,
+                            test_now: float | None = None) -> MPUTelemetry:
         self.power_off(test_now=test_now)
         return self.__distance_telemetry(telemetry)
 
 
-    def correction_on_detection(self, telemetry: PersistentMPUTelemetry,
-                                test_now: float | None = None) -> PersistentMPUTelemetry:
+    def correction_on_detection(self, telemetry: MPUTelemetry,
+                                test_now: float | None = None) -> MPUTelemetry:
         """
         The leading pickup of the MPU has been detected in the next block - the offset is corrected to the
         transit point. If the transit point is unknown, the odometer is not corrected.
@@ -114,12 +114,12 @@ class Odometer(object):
         self.__distance = 0.0
         self.rec_time = time.time() if test_now is None else test_now
 
-        return PersistentMPUTelemetry(self.mpu.label, self.current_block_label, Datum.round(transit_position),
-                                      self.world_kph_speed, self.heading)
+        return MPUTelemetry(self.mpu.label, self.current_block_label, Datum.round(transit_position),
+                            self.world_kph_speed, self.heading)
 
 
-    def block_crossing_telemetry(self, telemetry: PersistentMPUTelemetry,
-                                 route: RouteToNext | None) -> PersistentMPUTelemetry:
+    def block_crossing_telemetry(self, telemetry: MPUTelemetry,
+                                 route: RouteToNext | None) -> MPUTelemetry:
         """
         The centre of the MPU has crossed into the next block - route is the route from the next block, or None.
         The offset is converted to the next block - going DOWN, this needs the length of the next block.
@@ -137,8 +137,8 @@ class Odometer(object):
         self.__current_block_label = self.next_block_label
         self.route_update(route)
 
-        return PersistentMPUTelemetry(self.mpu.label, self.current_block_label, block_offset, self.world_kph_speed,
-                                      self.heading)
+        return MPUTelemetry(self.mpu.label, self.current_block_label, block_offset, self.world_kph_speed,
+                            self.heading)
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -171,7 +171,7 @@ class Odometer(object):
         return 0.0 < self.world_kph_speed <= speed_limit
 
 
-    def is_plausible_transit(self, telemetry: PersistentMPUTelemetry | None, tolerance: float,
+    def is_plausible_transit(self, telemetry: MPUTelemetry | None, tolerance: float,
                              test_now: float | None = None) -> bool:
         """
         A block transit is plausible if the estimated position of the MPU is within tolerance (metres) of the point
@@ -182,19 +182,18 @@ class Odometer(object):
         return discrepancy is not None and abs(discrepancy) <= tolerance
 
 
-    def transit_discrepancy(self, telemetry: PersistentMPUTelemetry | None,
+    def transit_discrepancy(self, telemetry: MPUTelemetry | None,
                             test_now: float | None = None) -> float | None:
         """
         the distance in metres by which the estimated position of the MPU is ahead of the point at which it would be
         detected in the next block, in the direction of travel, or None if this is unknown - positive if the odometer
-        has over-counted, negative if it has under-counted
-        the leading pickup of the MPU is detected first, so its centre is short of the boundary by its detection offset
+        has over-measured, negative if it has under-measured
+        the leading pickup of the MPU is detected first, its centre is short of the boundary by its detection offset
         """
         if telemetry is None or telemetry.block_label != self.current_block_label:
             return None
 
         transit_position = self.transit_position()
-
         if transit_position is None:
             return None
 
@@ -227,7 +226,7 @@ class Odometer(object):
         return self.current_block_length + detection_offset
 
 
-    def has_crossed_boundary(self, telemetry: PersistentMPUTelemetry) -> bool:
+    def has_crossed_boundary(self, telemetry: MPUTelemetry) -> bool:
         """
         the centre of the MPU has crossed the boundary of the next block, as estimated by the odometer
         """
@@ -288,7 +287,7 @@ class Odometer(object):
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __distance_telemetry(self, telemetry: PersistentMPUTelemetry) -> PersistentMPUTelemetry:
+    def __distance_telemetry(self, telemetry: MPUTelemetry) -> MPUTelemetry:
         # telemetry - the distance travelled is added going UP, and subtracted going DOWN
         sign = -1.0 if self.heading == Heading.DOWN else 1.0
         block_offset = Datum.round(telemetry.block_offset + sign * self.distance)
@@ -297,8 +296,8 @@ class Odometer(object):
         applied_distance = sign * (block_offset - telemetry.block_offset)
         self.__distance = round(self.distance - applied_distance, 6)  # remove float noise only
 
-        return PersistentMPUTelemetry(self.mpu.label, self.current_block_label, block_offset, self.world_kph_speed,
-                                      self.heading)
+        return MPUTelemetry(self.mpu.label, self.current_block_label, block_offset, self.world_kph_speed,
+                            self.heading)
 
 
     @staticmethod

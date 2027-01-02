@@ -17,6 +17,7 @@ from mrcs_control.equipment.motive_power_unit.persistent_mpu_status import Persi
 from mrcs_control.equipment.motive_power_unit.persistent_mpu_telemetry import PersistentMPUTelemetry
 from mrcs_control.equipment.turnout.persistent_turnout_status import PersistentTurnoutStatus
 from mrcs_control.operations.route.route_planner import RoutePlanner
+from mrcs_control.operations.telemetry.correction import Correction
 from mrcs_control.operations.telemetry.odometer import Odometer
 from mrcs_core.equipment.block.block_status import BlockStatus
 from mrcs_core.equipment.motive_power_unit.mpu_status import MPUStatus
@@ -210,30 +211,13 @@ class TelemetryHandler(object):
                 self.logger.warning(f'no existing telemetry found for {odometer.mpu.label}')
                 continue
 
-            discrepancy = odometer.transit_discrepancy(existing_telemetry)
-            detection = (f'{odometer.mpu.label} into {block_status.label} - heading:{odometer.heading.name}, '
-                         f'world_kph_speed:{odometer.world_kph_speed}, discrepancy:{discrepancy}')
+            correction = Correction.construct(self.conf, block_status.label, occupant, odometer, existing_telemetry)
+            self.logger.info(correction)
 
-            # a stationary MPU cannot cross a boundary - this is a phantom from an MPU straddling a boundary
-            if odometer.model_ms_speed == 0.0:
-                self.logger.info(f'--- correction rejected - stationary: {detection}')
+            self.publish_update_message(correction)
+
+            if not correction.is_acceptable:
                 continue
-
-            # correct only at low speed - a correction at speed locks in the lag of the reported speed
-            if not odometer.is_slow_moving(self.conf.detection_speed_limit):
-                self.logger.info(f'--- correction rejected - above detection speed limit: {detection}')
-                continue
-
-            # reject phantom transits - an MPU straddling a boundary bridges the detectors of its blocks
-            if not odometer.is_plausible_transit(existing_telemetry, self.conf.transit_tolerance):
-                self.logger.info(f'--- correction rejected - implausible transit: {detection}')
-                continue
-
-            if not self.conf.perform_corrections:
-                self.logger.info(f'--- correction inhibited: {detection}')
-                continue
-
-            self.logger.info(f'+++ correction applied: {detection}')
 
             new_telementry = odometer.correction_on_detection(existing_telemetry)
             new_telementry = self.__block_crossing(odometer, new_telementry)
@@ -293,7 +277,7 @@ class TelemetryHandler(object):
     # ----------------------------------------------------------------------------------------------------------------
 
     def __block_crossing(self, odometer: Odometer,
-                         existing_telemetry: PersistentMPUTelemetry) -> PersistentMPUTelemetry:
+                         existing_telemetry: MPUTelemetry) -> MPUTelemetry:
         """
         if the centre of the MPU has crossed into the next block, the telemetry is moved to the next block - but only
         if the leading pickup of the MPU has already been reported in the next block, so that detectors correct the
@@ -330,15 +314,16 @@ class TelemetryHandler(object):
         return routes[0]
 
 
-    def __save_and_publish_changes(self, existing_telemetry: PersistentMPUTelemetry,
-                                   new_telemetry: PersistentMPUTelemetry) -> None:
+    def __save_and_publish_changes(self, existing_telemetry: MPUTelemetry, new_telemetry: MPUTelemetry) -> None:
         """
         the telemetry is saved and published only if it has changed
         """
         if new_telemetry == existing_telemetry:
             return
 
-        new_telemetry.save()
+        persistent_telemetry = PersistentMPUTelemetry.narrow(new_telemetry)
+        persistent_telemetry.save()
+
         self.publish_update_message(new_telemetry)
 
 
