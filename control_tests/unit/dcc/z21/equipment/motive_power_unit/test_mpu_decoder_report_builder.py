@@ -24,9 +24,9 @@ class TestMPUDecoderReportBuilder(MRCSTestCase):
         chars = bytes([0x11, 0x00, 0x88, 0x00, 0x34, 0x12, 0xc8, 0x01, 0x00, 0x00, 0x15, 0x03, 0x00, 0xab, 0x5a,
                        0x05, 0x00])
         obj1 = Dataset.construct_from_bytes(chars)
-        obj2 = MPUDecoderReportBuilder.construct_from_dataset(obj1)
+        obj2 = MPUDecoderReportBuilder.construct_from_dataset(obj1, test_now=1234.5678)
         self.assertEqual('MPUDecoderReport:{mpu_address:4660, receive_count:456, error_count:789, opts:0xab, '
-                         'speed:90, qos:5}', str(obj2))
+                         'speed:90, qos:5, rec_time:1234.568}', str(obj2))
 
 
 # --------------------------------------------------------------------------------------------------------------------

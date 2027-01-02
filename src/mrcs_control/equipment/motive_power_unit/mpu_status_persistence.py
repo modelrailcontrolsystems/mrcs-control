@@ -16,7 +16,6 @@ from mrcs_core.equipment.motive_power_unit.mpu_configuration_report import MPUCo
 from mrcs_core.equipment.motive_power_unit.mpu_decoder_report import MPUDecoderReport
 
 
-# TODO: drop this table when mpu_telemetry_persistence is available - rudundant, and slows down reporting?
 # --------------------------------------------------------------------------------------------------------------------
 
 class MPUStatusPersistence(PersistentObject, ABC):
@@ -53,7 +52,8 @@ class MPUStatusPersistence(PersistentObject, ABC):
             throttle INTEGER,
             reported_speed INTEGER,
             world_kph_speed FLOAT,
-            direction TEXT)
+            direction TEXT,
+            rec_time REAL NOT NULL DEFAULT (unixepoch('subsec')))
             '''
         client.execute(sql)
 
@@ -96,8 +96,8 @@ class MPUStatusPersistence(PersistentObject, ABC):
         client = DbClient.instance(cls.db_name())
 
         table = cls.table()
-        sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction FROM {table} '
-               f'ORDER BY label')
+        sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction, rec_time '
+               f'FROM {table} ORDER BY label')
         client.execute(sql)
         rows = client.fetchall()
 
@@ -109,8 +109,8 @@ class MPUStatusPersistence(PersistentObject, ABC):
         client = DbClient.instance(cls.db_name())
 
         table = cls.table()
-        sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction FROM {table} '
-               f'WHERE address = ?')
+        sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction, rec_time '
+               f'FROM {table} WHERE address = ?')
         client.execute(sql, data=(address,))
         row = client.fetchone()
 
@@ -125,8 +125,8 @@ class MPUStatusPersistence(PersistentObject, ABC):
         client = DbClient.instance(cls.db_name())
 
         table = cls.table()
-        sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction FROM {table} '
-               f'WHERE label = ?')
+        sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction, rec_time '
+               f'FROM {table} WHERE label = ?')
         client.execute(sql, data=(label,))
         row = client.fetchone()
 
@@ -160,7 +160,7 @@ class MPUStatusPersistence(PersistentObject, ABC):
             table = cls.table()
             sql = (
                 f'REPLACE INTO {table} (label, address, functions, throttle, reported_speed, world_kph_speed, '
-                f'direction) VALUES (?, ?, ?, ?, ?, ?, ?)')
+                f'direction, rec_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
             client.execute(sql, data=item.as_db_insert())
 
             client.txCOMMIT()
@@ -182,7 +182,7 @@ class MPUStatusPersistence(PersistentObject, ABC):
             client.execute(sql, data=(config.functions.as_json(), config.throttle, config.direction.name,
                                       config.mpu_address))
 
-            sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction '
+            sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction, rec_time '
                    f'FROM {table} WHERE address = ?')
             client.execute(sql, data=(config.mpu_address,))
             row = client.fetchone()
@@ -207,10 +207,10 @@ class MPUStatusPersistence(PersistentObject, ABC):
             client.txIMMEDIATE()
 
             table = cls.table()
-            sql = f'UPDATE {table} SET reported_speed = ?, world_kph_speed = ? WHERE address = ?'
-            client.execute(sql, data=(report.speed, world_kph_speed, report.mpu_address))
+            sql = f'UPDATE {table} SET reported_speed = ?, world_kph_speed = ?, rec_time = ? WHERE address = ?'
+            client.execute(sql, data=(report.speed, world_kph_speed, report.rec_time, report.mpu_address))
 
-            sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction '
+            sql = (f'SELECT label, address, functions, throttle, reported_speed, world_kph_speed, direction, rec_time '
                    f'FROM {table} WHERE address = ?')
             client.execute(sql, data=(report.mpu_address,))
             row = client.fetchone()

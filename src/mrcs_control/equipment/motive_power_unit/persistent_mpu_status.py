@@ -14,6 +14,7 @@ A structured representation of an MPUStatus
     "reported_speed": 7,
     "world_kph_speed": 3.6,
     "direction": FORWARD
+    "rec": 1234.567
 }
 """
 
@@ -42,22 +43,22 @@ class PersistentMPUStatus(MPUStatus, MPUStatusPersistence, PersistentObject):
     @classmethod
     def narrow(cls, mpu: MPUStatus) -> Self:
         return cls(mpu.label, mpu.mpu_address, mpu.functions, mpu.throttle, mpu.reported_speed, mpu.world_kph_speed,
-                   mpu.direction)
+                   mpu.direction, mpu.rec_time)
 
 
     @classmethod
     def construct_from_db(cls, row, *child_rows) -> Self:
-        label, mpu_address, functions, throttle, reported_speed, world_kph_speed, direction = row
+        label, mpu_address, functions, throttle, reported_speed, world_kph_speed, direction, rec_time = row
 
         return cls(label, mpu_address, MPUFunctions.construct_from_jdict(functions), throttle, reported_speed,
-                   world_kph_speed, Direction[direction])
+                   world_kph_speed, Direction[direction], rec_time)
 
 
     # ----------------------------------------------------------------------------------------------------------------
 
-    def __init__(self, label: str, mpu_address: int, functions: MPUFunctions, throttle: int | None,
-                 reported_speed: int | None, world_kph_speed: float | None, direction: Direction):
-        super().__init__(label, mpu_address, functions, throttle, reported_speed, world_kph_speed, direction)
+    def __init__(self, label: str, mpu_address: int, functions: MPUFunctions, throttle: int, reported_speed: int,
+                 world_kph_speed: float, direction: Direction, rec_time: float):
+        super().__init__(label, mpu_address, functions, throttle, reported_speed, world_kph_speed, direction, rec_time)
 
 
     # ----------------------------------------------------------------------------------------------------------------
@@ -70,7 +71,7 @@ class PersistentMPUStatus(MPUStatus, MPUStatusPersistence, PersistentObject):
 
     def as_db_insert(self):
         return (self.label, self.mpu_address, self.functions.as_json(), self.throttle, self.reported_speed,
-                self.world_kph_speed, self.direction.name)
+                self.world_kph_speed, self.direction.name, self.rec_time)
 
 
     def as_db_update(self):

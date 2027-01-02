@@ -65,7 +65,7 @@ class TestControlRouterIdentity(MRCSTestCase):
 
 
     def test_identity_mpu_decoder(self):
-        obj1 = MPUDecoderReport(1, 2, 3, 4, 5, 6)
+        obj1 = MPUDecoderReport(1, 2, 3, 4, 5, 6, 1234.5678)
         obj2 = ControlRouterIdentity.broadcast_id(obj1)
         self.assertEqual('EquipmentIdentifier:{equipment_type:CRT, sector_number:None, serial_number:MPU{9}}',
                          str(obj2))

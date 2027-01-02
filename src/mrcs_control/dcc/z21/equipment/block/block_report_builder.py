@@ -34,8 +34,9 @@ class BlockReportBuilder(object):
 
 
     @classmethod
-    def construct_from_dataset(cls, dataset: Dataset) -> BlockVoltageReport | BlockOccupancyReport:
-        now = time.time()
+    def construct_from_dataset(cls, dataset: Dataset,
+                               test_now: float | None = None) -> BlockVoltageReport | BlockOccupancyReport:
+        now = time.time() if test_now is None else test_now
         data = dataset.data
 
         if len(data) != 10:

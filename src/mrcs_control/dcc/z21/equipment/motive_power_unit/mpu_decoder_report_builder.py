@@ -16,6 +16,7 @@ https://gitlab.com/z21-fpm/z21_python
 """
 
 import struct
+import time
 
 from mrcs_control.dcc.z21.command.dataset import Dataset
 from mrcs_core.equipment.motive_power_unit.mpu_decoder_report import MPUDecoderReport
@@ -30,7 +31,8 @@ class MPUDecoderReportBuilder(object):
 
 
     @classmethod
-    def construct_from_dataset(cls, dataset: Dataset) -> MPUDecoderReport:
+    def construct_from_dataset(cls, dataset: Dataset, test_now: float | None = None) -> MPUDecoderReport:
+        now = time.time() if test_now is None else test_now
         data = dataset.data
 
         if len(data) != 13:
@@ -39,4 +41,4 @@ class MPUDecoderReportBuilder(object):
         address, receive_count, error_count, _, opts, speed, qos, _ = struct.unpack('<HLHBBBBB', data)
         mpu_address = address & 0x3fff
 
-        return MPUDecoderReport(mpu_address, receive_count, error_count, opts, speed, qos)
+        return MPUDecoderReport(mpu_address, receive_count, error_count, opts, speed, qos, now)
